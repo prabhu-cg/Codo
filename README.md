@@ -2,7 +2,7 @@
 
 Build components. Your way. An AI-powered generator of reusable, configurable and exportable UI components.
 
-**Status:** Phase 0 (foundation). No authentication, generation or billing yet.
+**Status:** Phase 1 (marketing site, authentication, app shell and projects), awaiting review. Component generation and billing are not built yet.
 
 ## Local setup
 
@@ -11,7 +11,9 @@ pnpm install
 pnpm dev
 ```
 
-The public site needs no credentials. See [`docs/environment.md`](docs/environment.md) for the variables later phases need.
+Copy `.env.example` to `.env.local` and fill it in ([`docs/environment.md`](docs/environment.md)), then run `pnpm db:deploy` once. The marketing pages work without credentials; accounts do not.
+
+`pnpm test:e2e` uses the configured Supabase project: it creates temporary `e2e-…@example.com` users and deletes them. Run it against a development project, not production.
 
 ## Scripts
 

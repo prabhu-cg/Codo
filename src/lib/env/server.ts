@@ -17,3 +17,21 @@ export function getServerEnv(): z.infer<typeof serverEnvSchema> {
   }
   return parsed.data;
 }
+
+/** Contact-form delivery. Returns null when not configured. */
+export function getEmailEnv(): {
+  apiKey: string;
+  from: string;
+  to: string;
+} | null {
+  const { RESEND_API_KEY, RESEND_FROM_EMAIL, CONTACT_NOTIFICATION_EMAIL } =
+    process.env;
+  if (!RESEND_API_KEY || !RESEND_FROM_EMAIL || !CONTACT_NOTIFICATION_EMAIL) {
+    return null;
+  }
+  return {
+    apiKey: RESEND_API_KEY,
+    from: RESEND_FROM_EMAIL,
+    to: CONTACT_NOTIFICATION_EMAIL,
+  };
+}

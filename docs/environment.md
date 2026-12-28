@@ -14,3 +14,13 @@ AI, encryption and Stripe variables are added in their phases.
 ## Deployment
 
 One Vercel project (`vercel.json`). `pnpm build` runs `prisma generate` first. Set variables per environment in Vercel. Migrations are applied with `pnpm db:deploy`, not during the build. Choose the function region next to the Supabase project. `/design-system` returns 404 when `VERCEL_ENV` is `production`.
+
+## Contact form
+
+`RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CONTACT_NOTIFICATION_EMAIL` (server only). `onboarding@resend.dev` only delivers to the Resend account's own address.
+
+## Supabase settings
+
+- Authentication → URL Configuration: the Site URL, plus `<app url>/auth/callback` for each environment.
+- Authentication → Providers: email (with confirmation) and Google.
+- Before real users: custom SMTP. The built-in email service is for testing only.

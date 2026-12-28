@@ -34,7 +34,7 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0 flex-1">
-        <h1 className="text-[28px] leading-tight">{title}</h1>
+        <h1 className="text-[28px] leading-tight break-words">{title}</h1>
         {description ? (
           <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
             {description}

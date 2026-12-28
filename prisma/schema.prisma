@@ -12,3 +12,59 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum PrimaryUse {
+  DESIGN
+  DEVELOPMENT
+  BOTH
+}
+
+enum Experience {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum AiMode {
+  MANAGED
+  BYOK
+}
+
+/// One per Supabase auth user; created and deleted by database triggers.
+model Profile {
+  id          String      @id @db.Uuid
+  displayName String
+  primaryUse  PrimaryUse?
+  experience  Experience?
+  aiMode      AiMode?
+  /// Set when onboarding is completed or skipped.
+  onboardedAt DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  projects    Project[]
+
+  @@map("profiles")
+}
+
+model Project {
+  id         String    @id @default(uuid()) @db.Uuid
+  ownerId    String    @db.Uuid
+  owner      Profile   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name       String
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([ownerId, updatedAt])
+  @@map("projects")
+}
+
+/// Fixed-window counters for public endpoints.
+model RateLimit {
+  key         String
+  windowStart DateTime
+  count       Int      @default(1)
+
+  @@id([key, windowStart])
+  @@map("rate_limits")
+}

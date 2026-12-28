@@ -4,7 +4,7 @@ One Next.js application and one Postgres database: a modular monolith holding th
 
 ## Routes
 
-`src/app/(marketing)/` is public. `(auth)/`, `(application)/app/` and `api/` are added with the phases that need them. Protected routes are under `/app` only.
+`src/app/(marketing)/` is public and static. `(auth)/` holds sign-in flows, `auth/callback` exchanges email and Google codes, and `(application)/app/` is protected. `api/` is added when something needs it.
 
 ## Request flow
 
@@ -25,3 +25,15 @@ One Next.js application and one Postgres database: a modular monolith holding th
 - `app/error.tsx` and `app/global-error.tsx` catch render errors and show only the digest, never the message.
 - Server Actions return typed, user-safe results for expected failures; they throw only for unexpected ones.
 - Log on the server with `logger` from `src/server/logger.ts`: a dotted event name plus context. Sensitive-looking keys are redacted, but error messages are not, so never put secrets in them.
+
+## Authorisation and data access
+
+- `src/proxy.ts` refreshes sessions and redirects signed-out visitors, keeping the destination in `next`. It is a convenience only.
+- Every protected query and action calls `requireUser()` and filters by the session's user ID. A record owned by someone else is indistinguishable from a missing one.
+- All tables have Row Level Security enabled with no policies, and grants to `anon` and `authenticated` revoked, so the Supabase Data API exposes nothing. Keep this in every migration that adds a table.
+- Database triggers on `auth.users` create and delete the matching `profiles` row.
+- Public endpoints that cost something (the contact form) go through `withinRateLimit`.
+
+## Migrations
+
+Generate SQL with `prisma migrate diff`, add Row Level Security by hand, then apply with `pnpm db:deploy`. Do not run `prisma migrate reset` against a shared database.
