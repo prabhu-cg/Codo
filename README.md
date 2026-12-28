@@ -20,6 +20,6 @@ The public site needs no credentials. See [`docs/environment.md`](docs/environme
 ## Docs
 
 - [`docs/product-brief.md`](docs/product-brief.md): master product brief
-- [`docs/phase-plan.md`](docs/phase-plan.md): phases and gates
+- [`docs/phase-plan.md`](docs/phase-plan.md): phases and gates (specs in `docs/phases/`)
 - [`DESIGN.md`](DESIGN.md): design rules
 - [`docs/architecture.md`](docs/architecture.md), [`docs/tech-stack.md`](docs/tech-stack.md), [`docs/coding-conventions.md`](docs/coding-conventions.md), [`docs/security-principles.md`](docs/security-principles.md), [`docs/environment.md`](docs/environment.md), [`docs/project-structure.md`](docs/project-structure.md)

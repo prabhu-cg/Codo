@@ -1,20 +1,51 @@
 # Codo design
 
-Doxa (https://github.com/prabhu-cg/Doxa, read at commit `5bec953`) is the authoritative visual reference. `docs/doxa-design.portable.md` is a copy of its portable spec. Token values live in `src/app/globals.css`, copied from Doxa; where prose and tokens disagree, the tokens win.
+Doxa (https://github.com/prabhu-cg/Doxa, read at commit `5bec953`) is the authoritative reference; `docs/doxa-design.portable.md` is a copy of its portable spec. Token **values** are defined once, in `src/app/globals.css`. This file records what each token is for.
 
-## Inherited rules
+## Inherited tokens
 
-- One amber accent (`#e8b923`) used as a fill, never as small text. Accent-coloured text is ochre `#826400`.
-- Newsreader 500 for headings, DM Sans for everything else.
-- Pill buttons, 8px inputs, 12px menus, 20px cards and panels.
-- Flat at rest: depth is ground plus a 1px hairline; shadows only for overlays.
+| Token                                                         | Role                                                                  |
+| ------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `background`, `card`, `popover`                               | Paper: what people work with                                          |
+| `surface`, `sidebar`                                          | Desk: chrome, marketing bands                                         |
+| `secondary`, `muted`                                          | Sand: hover, secondary tint, skeletons                                |
+| `foreground`, `ink`, `muted-foreground`                       | Headings, body, meta                                                  |
+| `primary`, `primary-hover`                                    | Butter amber fill and its hover                                       |
+| `primary-foreground`                                          | Charcoal on amber                                                     |
+| `primary-text`, `ring`                                        | Ochre: the only accent used as text, and focus                        |
+| `primary-soft`, `accent`                                      | Selected tab, row, nav item                                           |
+| `border`, `border-strong`                                     | Hairlines; outline buttons and menus                                  |
+| `input`                                                       | Field outlines                                                        |
+| `success`, `warning`, `info`, `destructive` (+ `-soft`)       | Semantic states                                                       |
+| `rounded-full` / `rounded-lg` / `rounded-xl` / `rounded-card` | Buttons / inputs (8px) / menus (about 12px) / cards and panels (20px) |
+| `font-display` / `font-sans` / `font-mono`                    | Newsreader 500 / DM Sans / Geist Mono                                 |
+| `shadow-drawer`, `shadow-raised`                              | Overlays only                                                         |
+
+## Rules
+
+- Amber is a fill, never small text. One accent, no gradients or glows.
+- Flat at rest: depth is ground plus a 1px hairline.
 - Light (default) and warm charcoal dark. No system option.
+- One filled primary button per view. Destructive is outline with red text.
+- Create, edit and settings open in a right-hand `Drawer`; only destructive confirmations use a dialog.
 - Motion answers an action, then stops; respect reduced motion.
-- Token classes only: no hard-coded hex or `bg-white` in components.
+- Token classes only: no hex or `bg-white` in components.
 
-## Codo's own surfaces
+## Components
 
-Codo does not reuse Doxa's feedback layouts. The component workbench (preview, properties inspector, code editor, technology configuration) and the project dashboard are designed in their own phases. Generated components are previewed in isolation and never inherit Codo's theme.
+Primitives are in `src/components/ui/`; shared pieces (`Drawer`, `FormField`, `EmptyState`, `LoadingState`, `ThemeMenu`, `PageContainer`, `PageHeader`) in `src/components/`. Review them all at `/design-system` (hidden in production).
+
+## Workbench components
+
+Specified here, built in later phases (see `docs/phase-plan.md`). Codo does not reuse Doxa's feedback layouts.
+
+| Component                | Behaviour                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Workbench                | Three regions from `lg`: configuration, preview, inspector, separated by hairlines. Stacks below `lg`, preview first.                   |
+| Preview panel            | Paper stage on a desk ground with breakpoint controls. The generated component runs isolated and never inherits Codo's tokens or theme. |
+| Properties inspector     | Labelled fields for properties, variants and states; 12px/600 group labels, sentence case.                                              |
+| Code editor              | Geist Mono in a 20px panel with file tabs; follows the Codo theme.                                                                      |
+| Technology configuration | Native selects for framework, CSS framework, library and language. Blocked combinations are disabled with the reason visible.           |
 
 ## Brand
 
@@ -27,4 +58,4 @@ The mark is a geometric C made of two modular halves with a third block in its m
 | Monochrome                      | `public/brand/codo-logo-mono.svg`, `codo-mark-mono.svg`     |
 | Favicon, app icon, social image | `src/app/icon.svg`, `apple-icon.png`, `opengraph-image.png` |
 
-In the app use `CodoLogo` and `CodoMark` from `src/components/brand/`.
+In the app use `CodoLogo` and `CodoMark` from `src/components/branding/`.

@@ -10,3 +10,7 @@ Local values go in `.env.local` (gitignored). Copy `.env.example`. Variables are
 | `SUPABASE_SERVICE_ROLE_KEY`                                 | server  | Phase 1                         |
 
 AI, encryption and Stripe variables are added in their phases.
+
+## Deployment
+
+One Vercel project (`vercel.json`). `pnpm build` runs `prisma generate` first. Set variables per environment in Vercel. Migrations are applied with `pnpm db:deploy`, not during the build. Choose the function region next to the Supabase project. `/design-system` returns 404 when `VERCEL_ENV` is `production`.

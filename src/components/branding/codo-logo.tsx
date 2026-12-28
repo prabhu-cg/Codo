@@ -1,4 +1,4 @@
-import { MARK_BLOCK, MARK_PATHS } from "@/components/brand/mark-paths";
+import { MARK_BLOCK, MARK_PATHS } from "@/components/branding/mark-paths";
 import { cn } from "@/lib/utils";
 
 /** `mono` draws the mark in the current text colour instead of butter amber. */

@@ -2,13 +2,22 @@
 
 ```
 src/
-  app/          routes; (marketing)/ is the public site
-  components/   brand/, ui/ (shadcn primitives), shared components
-  features/     domain modules (added from Phase 1)
-  lib/          reusable code safe for client or server; env/ validation
-  server/       server-only code: db, privileged Supabase clients
+  app/          routes; (marketing)/ public, design-system/ internal reference
+  components/   ui/ (primitives), branding/, layout/, shared components
+  features/     domain modules, one folder per domain
+  lib/          code safe for client or server; env/ validation
+  server/       server-only: db, logger, privileged Supabase clients
 prisma/         schema and migrations
 public/brand/   logo files
 e2e/            Playwright specs
-docs/           brief, plan and engineering docs
+docs/           brief, phase specs, plan and engineering docs
 ```
+
+## Differences from the Phase 0 suggested structure
+
+Doxa's conventions win where they differ:
+
+- Styles live in `src/app/globals.css`; there is no `src/styles/`.
+- Unit tests sit next to their code; there is no `tests/`.
+- `lib/utils.ts` and `server/db.ts` are files until they need to be folders.
+- `(auth)/`, `(application)/`, `api/`, `server/auth/`, `server/security/`, `types/`, `lib/validation/`, `lib/constants/` and feature folders are created by the phase that first needs them, not left empty.
