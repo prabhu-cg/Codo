@@ -163,7 +163,7 @@ function ProviderCard({
         {active ? <Badge>Default</Badge> : null}
         <Badge variant="outline">
           {!info.verified
-            ? "Not available yet"
+            ? "Coming soon"
             : connection
               ? (STATUS[connection.status] ?? "Check failed")
               : "Not connected"}
@@ -172,8 +172,7 @@ function ProviderCard({
 
       {!info.verified ? (
         <p className="text-muted-foreground text-sm">
-          Codo offers a provider only after testing it against the real service,
-          and {info.name} hasn&rsquo;t been through that yet.
+          You can&rsquo;t connect an {info.name} key yet.
         </p>
       ) : (
         <p className="text-muted-foreground text-sm">{info.billing}</p>
