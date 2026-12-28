@@ -24,3 +24,7 @@ One Vercel project (`vercel.json`). `pnpm build` runs `prisma generate` first. S
 - Authentication → URL Configuration: the Site URL, plus `<app url>/auth/callback` for each environment.
 - Authentication → Providers: email (with confirmation) and Google.
 - Before real users: custom SMTP. The built-in email service is for testing only.
+
+## Component generation
+
+`GROQ_API_KEY` (from console.groq.com) enables managed generation; without it the app reports that generation isn't configured. `GROQ_MODEL` overrides the default `openai/gpt-oss-120b` and must support strict structured output. `GENERATION_MONTHLY_LIMIT` (per user) and `GENERATION_DAILY_LIMIT` (all users, default 90) override the limits. All are server-only.

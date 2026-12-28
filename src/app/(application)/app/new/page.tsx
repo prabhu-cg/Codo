@@ -1,30 +1,34 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/empty-state";
 import { PageContainer, PageHeader } from "@/components/layout/page-shell";
-import { LinkButton } from "@/components/link-button";
 import { findExample } from "@/features/examples/data";
+import { Generator } from "@/features/generation/generator";
+import { getUsage } from "@/features/generation/queries";
+import { listProjects } from "@/features/projects/queries";
 
 export const metadata: Metadata = { title: "New component" };
 
 export default async function NewComponentPage({
   searchParams,
 }: PageProps<"/app/new">) {
-  const example = findExample((await searchParams).example);
+  const params = await searchParams;
+  const example = findExample(params.example);
+  const [projects, usage] = await Promise.all([listProjects(), getUsage()]);
+  const project = projects.find((p) => p.id === params.project);
+
   return (
-    <PageContainer>
-      <PageHeader title="New component" />
-      <EmptyState
-        title="Component generation isn't available yet"
-        description={
+    <PageContainer className="max-w-3xl">
+      <PageHeader
+        title="New component"
+        description={`${usage.used} of ${usage.limit} managed generations used this month. Failed attempts don't count.`}
+      />
+      <Generator
+        initialPrompt={
           example
-            ? `You picked “${example.title}” (${example.category}). You'll be able to build from it once generation arrives.`
-            : "It is being built. You can organise projects in the meantime."
+            ? `A ${example.title.toLowerCase()}: ${example.description}`
+            : ""
         }
-        action={
-          <LinkButton href="/app/projects" variant="outline">
-            Go to projects
-          </LinkButton>
-        }
+        initialProjectId={project?.id ?? ""}
+        projects={projects.map(({ id, name }) => ({ id, name }))}
       />
     </PageContainer>
   );

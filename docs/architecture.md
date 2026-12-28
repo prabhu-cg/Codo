@@ -37,3 +37,14 @@ One Next.js application and one Postgres database: a modular monolith holding th
 ## Migrations
 
 Generate SQL with `prisma migrate diff`, add Row Level Security by hand, then apply with `pnpm db:deploy`. Do not run `prisma migrate reset` against a shared database.
+
+## Component generation
+
+Prompt → `parsePrompt` → AI interpretation and specification → Zod schema → normalise → `validateSpec` → framework and CSS adapters → Prettier → build check → saved. Code in `src/features/generation/`, orchestrated by `orchestrator.ts`, served by `POST /api/generate` as newline-delimited JSON.
+
+- **AI returns a specification, never code.** Adapters compile it deterministically, so output is repeatable and AI text cannot become executable code. The limit: only what the specification can express is buildable. Anything else is reported as unsupported.
+- **Specification** (`spec.ts`) is versioned. Elements are a flat list linked by `parent`. Changing its shape incompatibly means a new `SPEC_VERSION`.
+- **Providers** implement `AIProvider` (`src/server/ai/`). Vendor formats and errors stay inside the provider file.
+- **Adapters** (`adapters/`): `registry.ts` decides which stacks exist. Today: React (TypeScript or JavaScript), Tailwind CSS, no component library.
+- **Build check** at request time parses the output and allows only declared imports. Type-checking, rendering and interaction of adapter output run in the tests. Generated code is never executed by the server or shown as a live preview.
+- **Usage**: `generations` rows are reserved under a per-user database lock before the AI is called. Successful ones count against the monthly allowance. Per-user per-minute and total daily limits protect the provider account.

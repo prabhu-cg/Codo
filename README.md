@@ -2,7 +2,7 @@
 
 Build components. Your way. An AI-powered generator of reusable, configurable and exportable UI components.
 
-**Status:** Phase 1 (marketing site, authentication, app shell and projects), awaiting review. Component generation and billing are not built yet.
+**Status:** Phase 2 (component generation: React and Tailwind CSS through Groq), awaiting review. Live preview and billing are not built yet.
 
 ## Local setup
 

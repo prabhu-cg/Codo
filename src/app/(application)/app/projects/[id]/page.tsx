@@ -3,6 +3,9 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { PageContainer, PageHeader } from "@/components/layout/page-shell";
 import { Badge } from "@/components/ui/badge";
+import { LinkButton } from "@/components/link-button";
+import { ComponentList } from "@/features/generation/component-list";
+import { listComponents } from "@/features/generation/queries";
 import { ProjectMenu } from "@/features/projects/project-controls";
 import { getProject } from "@/features/projects/queries";
 
@@ -12,6 +15,7 @@ export default async function ProjectPage({
   params,
 }: PageProps<"/app/projects/[id]">) {
   const project = await getProject((await params).id);
+  const components = await listComponents(project.id);
   return (
     <PageContainer>
       <Link
@@ -36,10 +40,22 @@ export default async function ProjectPage({
           />
         }
       />
-      <EmptyState
-        title="No components yet"
-        description="Components will live here once generation is available."
-      />
+      {components.length ? (
+        <ComponentList items={components} />
+      ) : (
+        <EmptyState
+          title="No components yet"
+          description="Generate one and save it to this project."
+          action={
+            <LinkButton
+              href={`/app/new?project=${project.id}`}
+              variant="outline"
+            >
+              New component
+            </LinkButton>
+          }
+        />
+      )}
     </PageContainer>
   );
 }

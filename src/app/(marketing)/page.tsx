@@ -23,7 +23,7 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const FAQ = [
   [
     "Can I generate components today?",
-    "Not yet. Generation is in development. You can create an account, organise projects and try the hand-built examples now.",
+    "Yes, as an early version: React components in TypeScript or JavaScript, styled with Tailwind CSS. Simple components work best, and there is no live preview yet.",
   ],
   [
     "Is Codo a website builder?",
@@ -69,7 +69,8 @@ export default function HomePage() {
           </LinkButton>
         </div>
         <p className="text-muted-foreground mt-4 text-sm">
-          Codo is in early development. Component generation is not live yet.
+          Early version: React and Tailwind CSS today. Live preview is not
+          available yet.
         </p>
         <div className="mx-auto mt-12 max-w-4xl">
           <DemoWorkbench />

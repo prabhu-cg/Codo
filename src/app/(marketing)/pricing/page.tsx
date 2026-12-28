@@ -19,7 +19,7 @@ export default function PricingPage() {
         <SectionHeading
           as="h1"
           title="Pricing"
-          description="Planned launch plans. Component generation and paid plans are not available yet, and prices and limits may change."
+          description="Planned launch plans. Only the Free plan is available today; paid plans and some listed features are not yet, and prices and limits may change."
         />
         <h2 className="sr-only">Plans</h2>
         <PlanGrid detailed />

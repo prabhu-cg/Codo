@@ -42,6 +42,7 @@ model Profile {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   projects    Project[]
+  generations Generation[]
 
   @@map("profiles")
 }
@@ -54,6 +55,7 @@ model Project {
   archivedAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
+  generations Generation[]
 
   @@index([ownerId, updatedAt])
   @@map("projects")
@@ -67,4 +69,38 @@ model RateLimit {
 
   @@id([key, windowStart])
   @@map("rate_limits")
+}
+
+enum GenerationStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+/// One generation attempt. Doubles as the usage record: successful rows count
+/// against the monthly allowance, so they are never hard-deleted on their own.
+model Generation {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @db.Uuid
+  user         Profile          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId    String?          @db.Uuid
+  project      Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  /// Client-chosen key that makes a retried request idempotent.
+  requestId    String           @db.Uuid
+  status       GenerationStatus @default(PENDING)
+  prompt       String
+  language     String
+  name         String?
+  spec         Json?
+  files        Json?
+  errorCode    String?
+  model        String?
+  inputTokens  Int              @default(0)
+  outputTokens Int              @default(0)
+  createdAt    DateTime         @default(now())
+
+  @@unique([userId, requestId])
+  @@index([userId, createdAt])
+  @@index([projectId])
+  @@map("generations")
 }

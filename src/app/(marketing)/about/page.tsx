@@ -14,8 +14,8 @@ export default function AboutPage() {
       <section>
         <h2>What it is</h2>
         <p>
-          Codo is being built to turn a description into a reusable,
-          configurable component that you can export into your own project.
+          Codo turns a description into a reusable, configurable component that
+          you can copy into your own project.
         </p>
       </section>
       <section>
@@ -28,8 +28,9 @@ export default function AboutPage() {
       <section>
         <h2>Where it stands</h2>
         <p>
-          Early development. Accounts and projects work; generation is still
-          being built. <Link href="/features">See feature status</Link> or{" "}
+          Early development. You can generate React components today; preview,
+          editing and billing are still being built.{" "}
+          <Link href="/features">See feature status</Link> or{" "}
           <Link href="/contact">get in touch</Link>.
         </p>
       </section>

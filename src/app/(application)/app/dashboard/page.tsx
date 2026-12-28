@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
 import { PageContainer, PageHeader } from "@/components/layout/page-shell";
 import { LinkButton } from "@/components/link-button";
+import { getUsage } from "@/features/generation/queries";
 import { getProfile } from "@/features/profile/queries";
 import { listProjects } from "@/features/projects/queries";
 import { FREE_PLAN } from "@/lib/plans";
@@ -13,7 +14,10 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const profile = await getProfile();
   if (!profile.onboardedAt) redirect("/app/onboarding");
-  const recent = await listProjects({ take: 5 });
+  const [recent, usage] = await Promise.all([
+    listProjects({ take: 5 }),
+    getUsage(),
+  ]);
 
   const summary = [
     {
@@ -24,8 +28,8 @@ export default async function DashboardPage() {
     },
     {
       label: "Managed generations used",
-      value: `0 of ${FREE_PLAN.managedGenerations}`,
-      note: "Generation is not available yet.",
+      value: `${usage.used} of ${usage.limit}`,
+      note: "Resets at the start of each month (UTC).",
       href: "/app/billing",
     },
     {

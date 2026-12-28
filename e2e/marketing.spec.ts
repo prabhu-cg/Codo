@@ -99,3 +99,18 @@ test("the demonstration updates and the contact form validates", async ({
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Enter your name")).toBeVisible();
 });
+
+test("prices follow the visitor's country", async ({ browser }) => {
+  for (const [country, price] of [
+    ["IN", "₹999"],
+    ["GB", "£10"],
+  ]) {
+    const context = await browser.newContext({
+      extraHTTPHeaders: { "x-vercel-ip-country": country },
+    });
+    const page = await context.newPage();
+    await page.goto("/pricing");
+    await expect(page.getByRole("main").getByText(price)).toBeVisible();
+    await context.close();
+  }
+});

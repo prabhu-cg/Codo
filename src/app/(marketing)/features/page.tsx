@@ -19,12 +19,12 @@ const GROUPS: { title: string; items: [string, Status, string][] }[] = [
     items: [
       [
         "Prompt generation",
-        "building",
+        "available",
         "Describe a component in plain language.",
       ],
       [
         "Universal component specification",
-        "building",
+        "available",
         "One framework-independent description of each component, from which code is produced.",
       ],
       [
@@ -39,10 +39,14 @@ const GROUPS: { title: string; items: [string, Status, string][] }[] = [
     items: [
       [
         "Framework selection",
-        "building",
-        "React first. Others only once their adapters are tested.",
+        "available",
+        "React, in TypeScript or JavaScript. Others only once their adapters are tested.",
       ],
-      ["CSS framework selection", "building", "Tailwind CSS or Bootstrap."],
+      [
+        "CSS framework selection",
+        "building",
+        "Tailwind CSS works today. Bootstrap is in development.",
+      ],
       [
         "Component library selection",
         "building",
@@ -66,9 +70,13 @@ const GROUPS: { title: string; items: [string, Status, string][] }[] = [
       [
         "Variants and states",
         "building",
-        "Configure properties, variants and states.",
+        "Generated components include them. Editing them in Codo is in development.",
       ],
-      ["Export", "building", "Code, dependencies and documentation."],
+      [
+        "Export",
+        "building",
+        "Copy code and dependency notes today. Packaged downloads are in development.",
+      ],
       [
         "Projects",
         "available",
@@ -80,7 +88,7 @@ const GROUPS: { title: string; items: [string, Status, string][] }[] = [
     title: "AI and beyond",
     items: [
       ["Bring your own key", "building", "Use your own provider account."],
-      ["Managed AI", "building", "A monthly allowance with no setup."],
+      ["Managed AI", "available", "A monthly allowance with no setup."],
       [
         "Design-system integration",
         "planned",

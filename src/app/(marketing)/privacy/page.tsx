@@ -19,6 +19,13 @@ export default function PrivacyPage() {
             Google, the basic profile Google shares.
           </li>
           <li>Optional onboarding answers, and the projects you create.</li>
+          <li>
+            Your country, worked out from your IP address, to show prices in
+            rupees or pounds. We do not store it.
+          </li>
+          <li>
+            Generation: your prompts and the components generated from them.
+          </li>
           <li>Contact form: your name, email address and message.</li>
           <li>
             Abuse protection: a short-lived, hashed form of your IP address when
@@ -29,8 +36,10 @@ export default function PrivacyPage() {
       <section>
         <h2>Who processes it</h2>
         <p>
-          Supabase (database and sign-in), Vercel (hosting), Resend (contact
-          email) and Google (only if you choose Google sign-in).
+          Supabase (database and sign-in), Vercel (hosting), Groq (the AI that
+          reads your prompts), Resend (contact email) and Google (only if you
+          choose Google sign-in). Leave secrets and personal data out of
+          prompts.
         </p>
       </section>
       <section>

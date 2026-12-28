@@ -42,7 +42,7 @@ export default function HowItWorksPage() {
         <SectionHeading
           as="h1"
           title="How it works"
-          description="This is the pipeline Codo is being built around. It is not live yet."
+          description="The pipeline Codo is built around. Generation works today; preview, editing and packaged export are still in development."
         />
         <ol className="mx-auto max-w-2xl">
           {STEPS.map(([title, text], i) => (

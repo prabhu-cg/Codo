@@ -7,7 +7,7 @@ export const PLANS = [
   {
     key: "free",
     name: "Free",
-    priceInr: 0,
+    price: { INR: 0, GBP: 0 },
     managedGenerations: 10,
     features: [
       "Bring your own AI key",
@@ -20,7 +20,7 @@ export const PLANS = [
   {
     key: "starter",
     name: "Starter",
-    priceInr: 499,
+    price: { INR: 499, GBP: 5 },
     managedGenerations: 100,
     features: [
       "Bring your own AI key",
@@ -33,7 +33,7 @@ export const PLANS = [
   {
     key: "pro",
     name: "Pro",
-    priceInr: 999,
+    price: { INR: 999, GBP: 10 },
     managedGenerations: 300,
     features: [
       "Bring your own AI key",
@@ -46,7 +46,7 @@ export const PLANS = [
   {
     key: "studio",
     name: "Studio",
-    priceInr: 1999,
+    price: { INR: 1999, GBP: 19 },
     managedGenerations: 800,
     features: [
       "Bring your own AI key",
@@ -60,6 +60,14 @@ export const PLANS = [
 
 export const FREE_PLAN = PLANS[0];
 
-export function formatPrice(inr: number): string {
-  return `₹${inr.toLocaleString("en-IN")}`;
+export type Currency = keyof (typeof PLANS)[number]["price"];
+
+/** Rupees in India, pounds everywhere else, including when unknown. */
+export const currencyFor = (country: string | null): Currency =>
+  country === "IN" ? "INR" : "GBP";
+
+export function formatPrice(amount: number, currency: Currency): string {
+  return currency === "INR"
+    ? `₹${amount.toLocaleString("en-IN")}`
+    : `£${amount.toLocaleString("en-GB")}`;
 }
