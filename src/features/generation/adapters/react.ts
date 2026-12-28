@@ -25,6 +25,8 @@ type Scope = {
   css: CssAdapter;
   library: LibraryAdapter | null;
   imports: Map<string, Import>;
+  /** The condition under which an ancestor has a background. */
+  filled?: string;
 };
 
 const reference = (kind: string, name: string) => {
@@ -58,7 +60,11 @@ function condition(c: Condition): string {
   const value = reference(kind, name);
   if (c.op === "truthy") return `Boolean(${value})`;
   if (c.op === "falsy") return `!${value}`;
-  return `String(${value}) ${c.op === "equals" ? "===" : "!=="} ${str(c.value)}`;
+  // "{item.name}" is compared with the entry's name, not with that text.
+  const expected = [...c.value.matchAll(REFERENCE)].length
+    ? `String(${expression(c.value)})`
+    : str(c.value);
+  return `String(${value}) ${c.op === "equals" ? "===" : "!=="} ${expected}`;
 }
 
 function handler(el: SpecElement, { spec }: Scope): string {
@@ -80,15 +86,37 @@ function handler(el: SpecElement, { spec }: Scope): string {
   return `onClick={() => ${setter}(${typed})}`;
 }
 
-/** The state condition of a button that picks one value among several. */
+/** Options from a list need an outline, or unpicked ones read as plain text. */
+const unpicked = (el: SpecElement): Style =>
+  el.repeat || el.onClick?.type === "toggleState"
+    ? "button-secondary"
+    : "button-ghost";
+
+/**
+ * The state condition of a button that is visibly on or off: one choice among
+ * several, or a toggle marked "selected".
+ */
 function choice(el: SpecElement, { spec }: Scope): Condition | null {
   const action = el.onClick;
-  if (el.tag !== "button" || action?.type !== "setState") return null;
+  if (el.tag !== "button" || !action) return null;
+  if (action.type === "toggleState") {
+    const pressed =
+      !el.attributes.some((a) => a.name === "role") &&
+      el.styleWhen.some(
+        (w) =>
+          w.when.source === `state.${action.target}` &&
+          w.style.includes("selected"),
+      );
+    return pressed
+      ? { source: `state.${action.target}`, op: "truthy", value: "" }
+      : null;
+  }
+  if (action.type !== "setState") return null;
   const state = spec.states.find((s) => s.name === action.target);
   const marked = el.styleWhen.some(
     (w) => w.when.source === `state.${action.target}`,
   );
-  if (state?.type !== "string" || !marked || action.value.includes("{")) {
+  if (state?.type !== "string" || !marked) {
     return null;
   }
   return { source: `state.${state.name}`, op: "equals", value: action.value };
@@ -124,7 +152,7 @@ function className(
         spec.tokens,
         el.tag,
       );
-    return `className={${condition(chosen)} ? ${str(look("button-primary"))} : ${str(look("button-ghost"))}}`;
+    return `className={${condition(chosen)} ? ${str(look("button-primary"))} : ${str(look(unpicked(el)))}}`;
   }
   // A conditional tone replaces the surface colours too, or both would apply.
   const toned = el.styleWhen.some((w) =>
@@ -199,7 +227,7 @@ function libraryProps(el: SpecElement, scope: Scope, view: View): string[] {
   if (chosen) {
     const rest = el.style.filter((s) => !/^(button-|selected$)/.test(s));
     const on = owned([...rest, "button-primary"]);
-    const off = owned([...rest, "button-ghost"]);
+    const off = owned([...rest, unpicked(el)]);
     const test = condition(chosen);
     return [
       `{...(${test} ? ${JSON.stringify(on.props)} : ${JSON.stringify(off.props)})}`,
@@ -265,8 +293,116 @@ function layoutClass(el: SpecElement, { spec, css }: Scope): string | null {
   );
 }
 
+/**
+ * The prop an element exists only to show, such as an error message. While it
+ * is empty the element would be a blank box or line, so it is left out.
+ */
+function onlyShows(el: SpecElement, spec: ComponentSpec): string | null {
+  const name = el.text?.match(/^\{props\.([A-Za-z0-9]+)\}$/)?.[1];
+  const textual = ["p", "span", "small", "strong", "h2", "h3", "h4"];
+  if (!name || !textual.includes(el.tag) || el.style.some((s) => ICONS[s]))
+    return null;
+  if (spec.elements.some((c) => c.parent === el.id)) return null;
+  return spec.props.find((p) => p.name === name)?.type === "string"
+    ? name
+    : null;
+}
+
+const isSpinner = (el: SpecElement) => el.style.includes("spinner");
+
+/**
+ * A spinner that belongs to no single button means the whole component is
+ * loading, so its buttons must not be pressed meanwhile.
+ */
+function loadingProp(spec: ComponentSpec): string | null {
+  if (!spec.props.some((p) => p.name === "loading" && p.type === "boolean"))
+    return null;
+  const standalone = spec.elements.some(
+    (el) =>
+      isSpinner(el) &&
+      spec.elements.find((p) => p.id === el.parent)?.tag !== "button",
+  );
+  return standalone ? "loading" : null;
+}
+
+/** A spinner or status message takes a grid's full row, not the next cell. */
+function spansGrid(el: SpecElement, spec: ComponentSpec): boolean {
+  const parent = spec.elements.find((p) => p.id === el.parent);
+  if (!parent?.style.some((s) => /^grid-/.test(s))) return false;
+  const source = el.showIf?.source;
+  return (
+    isSpinner(el) || source === "props.loading" || source === "props.error"
+  );
+}
+
+const ACCENT_HEX = {
+  slate: "#334155",
+  indigo: "#4338ca",
+  emerald: "#047857",
+  rose: "#be123c",
+  amber: "#fbbf24",
+  sky: "#0369a1",
+};
+
+/** When an element has this background: "true", a condition, or never. */
+function when(el: SpecElement, fill: Style): string | null {
+  if (el.style.includes(fill)) return "true";
+  const tests = el.styleWhen
+    .filter((w) => w.style.includes(fill))
+    .map((w) => condition(w.when));
+  return tests.length ? tests.join(" || ") : null;
+}
+
+const inline = (test: string, style: string) =>
+  test === "true" ? `...${style}` : `...(${test} ? ${style} : {})`;
+
+/**
+ * Inline styles, which beat any framework's or library's own colours: the
+ * backgrounds, what sits on them, and grid placement.
+ */
+function inlineStyle(el: SpecElement, { spec, filled }: Scope): string | null {
+  const parts: string[] = [];
+  if (spansGrid(el, spec)) parts.push('gridColumn: "1 / -1"');
+  const accent = when(el, "fill-accent");
+  if (accent) {
+    const text = spec.tokens.accent === "amber" ? "#0f172a" : "#fff";
+    parts.push(
+      inline(
+        accent,
+        `{ background: ${str(ACCENT_HEX[spec.tokens.accent])}, color: ${str(text)} }`,
+      ),
+    );
+  }
+  const image = when(el, "fill-image");
+  if (image) {
+    // The dark wash keeps light text readable over any picture.
+    const layers =
+      '`linear-gradient(rgba(15, 23, 42, 0.6), rgba(15, 23, 42, 0.6)), ${backgroundImage ? `url(${JSON.stringify(backgroundImage)}), ` : ""}linear-gradient(135deg, #64748b, #1e293b 55%, #0f766e)`';
+    parts.push(
+      inline(
+        image,
+        `{ backgroundImage: ${layers}, backgroundSize: "cover", backgroundPosition: "center", color: "#fff" }`,
+      ),
+    );
+  }
+  if (filled) {
+    if (el.tag === "button")
+      parts.push(inline(filled, '{ background: "#fff", color: "#0f172a" }'));
+    else if (el.style.some((s) => s === "muted" || s === "accent-text"))
+      parts.push(inline(filled, '{ color: "inherit" }'));
+  }
+  return parts.length ? `style={{ ${parts.join(", ")} }}` : null;
+}
+
 function render(el: SpecElement, scope: Scope): string {
   const children = scope.spec.elements.filter((c) => c.parent === el.id);
+  const fills = [when(el, "fill-accent"), when(el, "fill-image")].filter(
+    Boolean,
+  );
+  // What is inside a background has to stay readable on it.
+  const inside = fills.length
+    ? { ...scope, filled: fills.includes("true") ? "true" : fills.join(" || ") }
+    : scope;
   const repeated = el.repeat !== null;
   // "props.tiers" loops over objects; "item.features" over their strings.
   const [from, list] = el.repeat?.split(".") ?? [];
@@ -296,8 +432,18 @@ function render(el: SpecElement, scope: Scope): string {
       : null,
     el.onClick ? handler(el, scope) : null,
     selected ? `aria-pressed={${condition(selected)}}` : null,
+    el.tag === "button" &&
+    loadingProp(scope.spec) &&
+    !own.some((a) => a.name === "disabled")
+      ? "disabled={loading}"
+      : null,
+    inlineStyle(el, scope),
   ];
-  const test = el.showIf ? condition(el.showIf) : null;
+  const shown = onlyShows(el, scope.spec);
+  const test =
+    [el.showIf && condition(el.showIf), shown && `Boolean(${shown})`]
+      .filter(Boolean)
+      .join(" && ") || null;
   const wrap = (jsx: string) => {
     if (repeated) {
       const body = test ? `${test} ? (\n${jsx}\n) : null` : jsx;
@@ -341,7 +487,7 @@ function render(el: SpecElement, scope: Scope): string {
   const open = `<${tag} ${attrs.filter(Boolean).join(" ")}`;
   const content = [
     el.text !== null && !view?.textProp ? `{${expression(el.text)}}` : "",
-    ...children.map((child) => render(child, scope)),
+    ...children.map((child) => render(child, inside)),
     ...icons(el),
   ].join("\n");
   return wrap(

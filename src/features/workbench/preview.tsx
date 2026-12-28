@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Minus, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   type FrameMessage,
   frameMessageSchema,
   type RenderMessage,
 } from "./protocol";
+
+const ZOOMS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 
 type Status = { kind: "loading" | "ok" } | { kind: "error"; message: string };
 
@@ -25,14 +28,18 @@ export function Preview({
   width,
   height,
   onEvent,
+  controls = false,
 }: {
   /** "tailwind-none" and so on: which frame to load. */
   stack: string;
   onAudit?: (result: AuditResult) => void;
   onError?: (message: string) => void;
   render: Omit<RenderMessage, "type" | "id">;
+  /** 0 fills the space there is. */
   width: number;
   height: number;
+  /** Show the size and zoom bar. */
+  controls?: boolean;
   onEvent: (name: string, value: string) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -109,14 +116,32 @@ export function Preview({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const scale = available ? Math.min(1, available / width) : 1;
+  // Null fits the frame to the space; a number is the reader's own zoom.
+  const [zoom, setZoom] = useState<number | null>(null);
+  const pixels = width || Math.floor(available) || 800;
+  const fit = available ? Math.min(1, available / pixels) : 1;
+  const scale = zoom ?? fit;
+  const step = (direction: 1 | -1) => {
+    const next =
+      direction === 1
+        ? ZOOMS.find((z) => z > scale + 0.001)
+        : [...ZOOMS].reverse().find((z) => z < scale - 0.001);
+    if (next) setZoom(next);
+  };
 
   return (
-    <div className="space-y-2">
-      <div ref={measure} className="bg-surface rounded-lg border p-3">
+    <div className="min-w-0 space-y-2">
+      {/* Scrolls once zoomed past the space; reachable by keyboard to do so. */}
+      <div
+        ref={measure}
+        tabIndex={0}
+        role="region"
+        aria-label="Preview area"
+        className="bg-surface rounded-card max-h-[80vh] overflow-auto border p-3"
+      >
         <div
           className="relative mx-auto overflow-hidden"
-          style={{ width: width * scale, height: height * scale }}
+          style={{ width: pixels * scale, height: height * scale }}
         >
           <iframe
             ref={frame}
@@ -124,7 +149,7 @@ export function Preview({
             sandbox="allow-scripts"
             referrerPolicy="no-referrer"
             className="bg-card origin-top-left border"
-            style={{ width, height, transform: `scale(${scale})` }}
+            style={{ width: pixels, height, transform: `scale(${scale})` }}
           />
           {status.kind === "loading" ? (
             <p
@@ -137,10 +162,51 @@ export function Preview({
           ) : null}
         </div>
       </div>
-      <p className="text-muted-foreground text-xs">
-        {width} × {height}
-        {scale < 1 ? `, shown at ${Math.round(scale * 100)}%` : ""}
-      </p>
+      {controls ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-muted-foreground text-xs">
+            {width ? `${width} × ${height}` : "Full width"}
+          </p>
+          <div
+            role="group"
+            aria-label="Zoom"
+            className="flex items-center gap-1"
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Zoom out"
+              disabled={scale <= ZOOMS[0]}
+              onClick={() => step(-1)}
+            >
+              <Minus aria-hidden="true" />
+            </Button>
+            <output className="w-12 text-center text-xs tabular-nums">
+              {Math.round(scale * 100)}%
+            </output>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Zoom in"
+              disabled={scale >= ZOOMS[ZOOMS.length - 1]}
+              onClick={() => step(1)}
+            >
+              <Plus aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant={zoom === null ? "secondary" : "ghost"}
+              size="sm"
+              aria-pressed={zoom === null}
+              onClick={() => setZoom(null)}
+            >
+              Fit
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {status.kind === "error" ? (
         <p
           role="alert"

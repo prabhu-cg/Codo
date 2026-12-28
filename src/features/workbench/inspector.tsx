@@ -1,10 +1,12 @@
 "use client";
 
+import { Fragment, useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ComponentSpec } from "@/features/generation/spec";
+import { restingValues } from "./states";
 import type { Values } from "./schema";
 
 const select = "border-input bg-card h-9 w-full rounded-lg border text-sm";
@@ -139,6 +141,62 @@ function current(values: Values, name: string, defaultJson: string): Json {
   return Object.hasOwn(values, name) ? values[name] : JSON.parse(defaultJson);
 }
 
+/**
+ * The values the component's own buttons can set a state to, so they can be
+ * picked rather than guessed. Empty for a state that takes free input.
+ */
+export function stateChoices(
+  spec: ComponentSpec,
+  name: string,
+  values: Values,
+): { value: string; label: string }[] {
+  const found = new Map<string, string>();
+  for (const el of spec.elements) {
+    const action = el.onClick;
+    if (action?.type !== "setState" || action.target !== name) continue;
+    const field = action.value.match(/^\{item\.([A-Za-z0-9]+)\}$/)?.[1];
+    if (!field) {
+      if (!action.value.includes("{")) found.set(action.value, action.value);
+      continue;
+    }
+    const list = el.repeat?.replace(/^props\./, "");
+    const prop = spec.props.find((p) => p.name === list);
+    if (!prop) continue;
+    const items = current(values, prop.name, prop.defaultJson);
+    for (const item of items as Record<string, Json>[])
+      found.set(String(item[field]), String(item.label ?? item[field]));
+  }
+  return [...found].map(([value, label]) => ({ value, label }));
+}
+
+/** Says so when an address isn't a picture, such as a link to a web page. */
+function ImageCheck({ url }: { url: string }) {
+  const [broken, setBroken] = useState("");
+  useEffect(() => {
+    if (!url) return;
+    let current = true;
+    // Half-typed addresses aren't worth a request.
+    const timer = setTimeout(() => {
+      const image = new Image();
+      image.referrerPolicy = "no-referrer";
+      image.onload = () => current && setBroken("");
+      image.onerror = () => current && setBroken(url);
+      image.src = url;
+    }, 500);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [url]);
+  return url && broken === url ? (
+    <p role="alert" className="text-destructive text-xs">
+      This address doesn&apos;t load as a picture. Use the image&apos;s own
+      https address, not the page it is on: right-click the picture and choose
+      “Copy image address”.
+    </p>
+  ) : null;
+}
+
 export function Inspector({
   spec,
   values,
@@ -154,13 +212,17 @@ export function Inspector({
 }) {
   const set = (name: string, value: Json) =>
     onValues({ ...values, [name]: value });
-  const props = spec.props.filter((p) => p.type !== "event");
+  // The state buttons above the preview control these.
+  const resting = restingValues(spec);
+  const props = spec.props.filter(
+    (p) => p.type !== "event" && !Object.hasOwn(resting, p.name),
+  );
   const events = spec.props.filter((p) => p.type === "event");
 
   return (
     <div className="space-y-5">
       <section className="space-y-3">
-        <h2 className="font-sans text-sm">Properties</h2>
+        <h2 className="sr-only">Properties</h2>
         {props.length ? null : (
           <p className="text-muted-foreground text-sm">
             This component has no properties.
@@ -178,16 +240,28 @@ export function Inspector({
               onChange={(items) => set(p.name, items)}
             />
           ) : (
-            <Field
-              key={p.name}
-              id={`prop-${p.name}`}
-              label={p.name}
-              type={p.type as "string" | "number" | "boolean"}
-              value={current(values, p.name, p.defaultJson)}
-              onChange={(value) => set(p.name, value)}
-            />
+            <Fragment key={p.name}>
+              <Field
+                id={`prop-${p.name}`}
+                label={p.name}
+                type={p.type as "string" | "number" | "boolean"}
+                value={current(values, p.name, p.defaultJson)}
+                onChange={(value) => set(p.name, value)}
+              />
+              {p.name === "backgroundImage" ? (
+                <ImageCheck
+                  url={String(current(values, p.name, p.defaultJson))}
+                />
+              ) : null}
+            </Fragment>
           ),
         )}
+        {Object.keys(resting).length ? (
+          <p className="text-muted-foreground text-xs">
+            To see {Object.keys(resting).join(" or ")}, use the buttons above
+            the preview.
+          </p>
+        ) : null}
         {events.length ? (
           <p className="text-muted-foreground text-xs">
             Events: {events.map((e) => e.name).join(", ")}. Calls appear under
@@ -224,22 +298,54 @@ export function Inspector({
 
       {spec.states.length ? (
         <section className="space-y-3 border-t pt-4">
-          <h2 className="font-sans text-sm">Starting state</h2>
+          <h2 className="font-sans text-sm">Try a state</h2>
           <p className="text-muted-foreground text-xs">
-            For the preview only; not saved.
+            What the component remembers, such as the picked option. Set it here
+            to see it in the preview. This isn&apos;t saved.
           </p>
-          {spec.states.map((s) => (
-            <Field
-              key={s.name}
-              id={`state-${s.name}`}
-              label={s.name}
-              type={s.type}
-              value={current(stateValues, s.name, s.initialJson)}
-              onChange={(value) =>
-                onStateValues({ ...stateValues, [s.name]: value })
-              }
-            />
-          ))}
+          {spec.states.map((s) => {
+            const value = current(stateValues, s.name, s.initialJson);
+            const change = (next: Json) =>
+              onStateValues({ ...stateValues, [s.name]: next });
+            const choices =
+              s.type === "string" ? stateChoices(spec, s.name, values) : [];
+            return choices.length ? (
+              <div key={s.name} className="space-y-1">
+                <label
+                  htmlFor={`state-${s.name}`}
+                  className="text-xs font-semibold"
+                >
+                  {s.name}
+                </label>
+                <select
+                  id={`state-${s.name}`}
+                  className={select}
+                  value={String(value)}
+                  onChange={(e) => change(e.target.value)}
+                >
+                  {choices.some((c) => c.value === value) ? null : (
+                    <option value={String(value)}>
+                      {value === "" ? "Nothing picked" : String(value)}
+                    </option>
+                  )}
+                  {choices.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <Field
+                key={s.name}
+                id={`state-${s.name}`}
+                label={s.name}
+                type={s.type}
+                value={value}
+                onChange={change}
+              />
+            );
+          })}
         </section>
       ) : null}
     </div>

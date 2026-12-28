@@ -34,6 +34,7 @@ function styleProps(styles: Style[], tokens: Tokens): Props {
     "grid-3": columns("md", 3),
     "grid-4": columns("sm", 4),
     "items-center": { alignItems: "center" },
+    "items-start": { alignItems: "flex-start" },
     "justify-center": { justifyContent: "center" },
     "justify-between": { justifyContent: "space-between" },
     "gap-sm": { gap: "2" },

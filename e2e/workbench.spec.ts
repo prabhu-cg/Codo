@@ -97,7 +97,7 @@ test("configure, preview, edit and version a component", async ({
     ).toBeDisabled();
     await state(page, "Empty").click();
     await expect(preview.getByText("Basic", { exact: true })).toHaveCount(0);
-    await expect(state(page, "Success")).toBeDisabled();
+    await expect(state(page, "Success")).toHaveCount(0);
     await state(page, "Default").click();
     await page.getByRole("button", { name: "Mobile", exact: true }).click();
     await expect(page.locator("iframe")).toHaveCSS("width", "390px");
@@ -108,11 +108,17 @@ test("configure, preview, edit and version a component", async ({
   });
 
   await test.step("properties update the preview", async () => {
-    await page.getByRole("checkbox", { name: "loading" }).check();
-    await expect(preview.getByText("Loading plans")).toBeVisible();
+    // "loading" has one control, the state button.
+    await expect(page.getByRole("checkbox", { name: "loading" })).toHaveCount(
+      0,
+    );
+    await page.getByRole("checkbox", { name: "showNote" }).check();
+    await expect(preview.getByText("Prices exclude tax")).toBeVisible();
     await expect(page.getByText("with autosaved edits")).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("checkbox", { name: "loading" })).toBeChecked();
+    await expect(
+      page.getByRole("checkbox", { name: "showNote" }),
+    ).toBeChecked();
   });
 
   await test.step("hand edits preview, autosave and save", async () => {
@@ -153,6 +159,7 @@ test("configure, preview, edit and version a component", async ({
   });
 
   await test.step("history: restore, compare, reset", async () => {
+    await page.getByRole("tab", { name: "History" }).click();
     await page.getByRole("button", { name: "Restore version 1" }).click();
     // The unsaved edits above were kept as version 3, not lost.
     await expect(page.getByText("Unsaved edits, kept")).toBeVisible();
@@ -168,17 +175,20 @@ test("configure, preview, edit and version a component", async ({
   });
 
   await test.step("new defaults recompile the component", async () => {
-    await page.getByRole("checkbox", { name: "loading" }).check();
+    await page.getByRole("tab", { name: "Properties" }).click();
+    await page.getByRole("checkbox", { name: "showNote" }).check();
     await page.getByRole("button", { name: "Make these the defaults" }).click();
+    await page.getByRole("tab", { name: "History" }).click();
     await expect(page.getByText(/\d+\. New defaults/)).toBeVisible();
-    await expect(preview.getByText("Loading plans")).toBeVisible();
+    await expect(preview.getByText("Prices exclude tax")).toBeVisible();
   });
 
   await test.step("duplicate, and stay private", async () => {
     await page.getByRole("button", { name: "Duplicate" }).click();
     await expect(
       page.getByRole("heading", { name: "PricingTable copy" }),
-    ).toBeVisible();
+      // Copying and then opening the copy is several database round trips.
+    ).toBeVisible({ timeout: 20_000 });
     const other = await browser.newPage();
     await logIn(other, bob, url);
     await expect(other.locator("iframe")).toHaveCount(0);

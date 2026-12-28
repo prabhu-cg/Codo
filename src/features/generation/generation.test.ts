@@ -6,10 +6,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { AIError, type AIProvider } from "@/server/ai/types";
-import { pricingDraft } from "@/test/fixtures/pricing-spec";
+import { element, pricingDraft } from "@/test/fixtures/pricing-spec";
 import { resolveStack } from "./adapters/registry";
 import type { Selection } from "./adapters/types";
-import { generateComponent } from "./orchestrator";
+import { compileSpec, generateComponent } from "./orchestrator";
 import { validateBuild } from "./package-files";
 
 const OUT = path.resolve("src/test/.generated");
@@ -110,6 +110,83 @@ describe("generation", () => {
     );
   });
 
+  it("marks the chosen item in a repeated set of options", async () => {
+    const draft = pricingDraft();
+    const button = draft.elements.find((e) => e.onClick)!;
+    Object.assign(button, {
+      text: "{item.name}",
+      repeat: "props.tiers",
+      attributes: [],
+      onClick: { type: "setState", target: "billing", value: "{item.name}" },
+      styleWhen: [
+        {
+          when: { source: "state.billing", op: "equals", value: "{item.name}" },
+          style: ["selected"],
+        },
+      ],
+    });
+    // An element that only shows an empty prop leaves nothing behind.
+    draft.props.push({
+      name: "note",
+      type: "string",
+      description: "A note",
+      defaultJson: '""',
+      itemFields: [],
+    });
+    draft.elements.push(
+      element({
+        id: "note",
+        parent: draft.elements[0].id,
+        tag: "p",
+        text: "{props.note}",
+        style: ["bordered"],
+      }),
+    );
+    const result = await generateComponent({
+      prompt: PROMPT,
+      selection: TS,
+      provider: provider(ok(draft)),
+    });
+    const code = result.files[0].content;
+    expect(code).not.toContain('"{item.name}"');
+    expect(code).toContain(
+      "aria-pressed={String(billing) === String(item.name)}",
+    );
+    expect(code).toContain("{Boolean(note) ? (");
+    const file = write("Choices.tsx", code);
+    expect(typeErrors(file)).toEqual([]);
+  });
+
+  it("disables buttons and spans the grid while loading", async () => {
+    const draft = pricingDraft();
+    draft.elements[0].style = ["grid-2"];
+    draft.props.push({
+      name: "loading",
+      type: "boolean",
+      description: "Busy",
+      defaultJson: "false",
+      itemFields: [],
+    });
+    draft.elements.push(
+      element({
+        id: "busy",
+        parent: draft.elements[0].id,
+        tag: "span",
+        style: ["spinner"],
+        showIf: { source: "props.loading", op: "truthy", value: "" },
+      }),
+    );
+    const result = await generateComponent({
+      prompt: PROMPT,
+      selection: TS,
+      provider: provider(ok(draft)),
+    });
+    const code = result.files[0].content;
+    expect(code).toContain("disabled={loading}");
+    expect(code).toContain('style={{ gridColumn: "1 / -1" }}');
+    expect(typeErrors(write("Busy.tsx", code))).toEqual([]);
+  });
+
   it("keeps hostile strings as text", async () => {
     const draft = pricingDraft();
     const nasty = '"}</h3><script>alert(1)</script>{`${process.env.X}` */';
@@ -199,5 +276,72 @@ describe("generation", () => {
     expect(() =>
       validateBuild("a.tsx", 'import x from "left-pad";\nexport default x;'),
     ).toThrow("build_failed");
+  });
+});
+
+describe("variants that were wired to nothing", () => {
+  it("are connected, filled, aligned and stacked", async () => {
+    const draft = pricingDraft();
+    draft.variants = [
+      { name: "background", options: ["solid", "image"], default: "solid" },
+      { name: "align", options: ["center", "left"], default: "center" },
+    ];
+    draft.states = [
+      {
+        name: "variantBg",
+        type: "string",
+        initialJson: '"solid"',
+        description: "",
+      },
+    ];
+    const look = (
+      source: string,
+      value: string,
+      style: "muted-surface" | "highlight",
+    ) => ({
+      when: { source, op: "equals" as const, value },
+      style: [style],
+    });
+    draft.elements = [
+      element({
+        id: "root",
+        parent: null,
+        tag: "section",
+        style: ["grid-2"],
+        styleWhen: [
+          look("state.variantBg", "solid", "muted-surface"),
+          look("state.variantBg", "image", "highlight"),
+          {
+            when: { source: "variant.align", op: "equals", value: "left" },
+            style: [],
+          },
+        ],
+      }),
+      element({ id: "h", parent: "root", tag: "h2", text: "Join" }),
+      element({
+        id: "p",
+        parent: "root",
+        tag: "p",
+        text: "News",
+        style: ["muted"],
+      }),
+    ];
+    draft.props = [];
+    draft.name = "Banner";
+    const { files } = await compileSpec(draft, TS);
+    const file = write("Banner.tsx", files[0].content);
+    expect(typeErrors(file)).toEqual([]);
+    const mod = await import(/* @vite-ignore */ file);
+    const html = (props: object) =>
+      renderToStaticMarkup(createElement(mod.default, props));
+    expect(html({})).toContain("background:#4338ca");
+    expect(html({})).not.toContain("grid");
+    expect(html({ align: "left" })).toContain("items-start");
+    const pictured = html({
+      background: "image",
+      backgroundImage: "https://x.test/a.png",
+    });
+    expect(pictured).toContain("https://x.test/a.png");
+    expect(pictured).not.toContain("background:#4338ca");
   });
 });

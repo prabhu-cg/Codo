@@ -123,6 +123,10 @@ export const STYLES = [
   "icon-plus",
   "icon-close",
   "icon-star",
+  "items-start",
+  // Drawn by the framework adapter, so every stack looks alike.
+  "fill-accent",
+  "fill-image",
 ] as const;
 export type Style = (typeof STYLES)[number];
 

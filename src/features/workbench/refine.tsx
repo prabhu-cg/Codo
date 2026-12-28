@@ -75,13 +75,12 @@ export function Refine({
 
   return (
     <form
-      className="bg-card rounded-card space-y-3 border p-4"
+      className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
         void refine();
       }}
     >
-      <h2 className="font-sans text-sm">Refine</h2>
       <div className="space-y-1">
         <label htmlFor="refine" className="text-xs font-semibold">
           What should change?

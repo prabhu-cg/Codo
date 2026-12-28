@@ -33,6 +33,23 @@ export async function seedGeneration(
       showIf: { source: "props.loading", op: "truthy", value: "" },
     }),
   );
+  // An ordinary on/off setting, unlike "loading", which the state bar controls.
+  draft.props.push({
+    name: "showNote",
+    type: "boolean",
+    description: "Shows a note",
+    defaultJson: "false",
+    itemFields: [],
+  });
+  draft.elements.push(
+    element({
+      id: "note",
+      parent: draft.elements[0].id,
+      tag: "p",
+      text: "Prices exclude tax",
+      showIf: { source: "props.showNote", op: "truthy", value: "" },
+    }),
+  );
   const spec = {
     ...normaliseSpec(draft),
     specVersion: "1.0" as const,

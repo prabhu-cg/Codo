@@ -277,6 +277,7 @@ export function validateSpec(spec: DraftSpec): string[] {
     const when = (c: Condition) => {
       const [kind, name] = c.source.split(".");
       check(kind, name, "condition");
+      template(c.value, "condition value");
     };
 
     if (el.text !== null) {

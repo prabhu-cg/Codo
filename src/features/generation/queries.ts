@@ -22,7 +22,12 @@ export async function listComponents(projectId?: string, take = 100) {
       css: true,
       library: true,
       updatedAt: true,
-      project: { select: { name: true } },
+      prompt: true,
+      currentNumber: true,
+      draft: true,
+      project: {
+        select: { id: true, name: true, color: true, description: true },
+      },
     },
     take,
   });

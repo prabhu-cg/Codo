@@ -99,6 +99,7 @@ for (const [css, library] of STACKS) {
     );
     await expect(page.getByText("Production-ready")).toBeVisible();
 
+    await page.getByRole("tab", { name: "Export" }).click();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Download package (.zip)" }).click(),

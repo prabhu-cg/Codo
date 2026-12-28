@@ -9,6 +9,7 @@ import { REFINE_PROMPT, SYSTEM_PROMPT } from "./instructions";
 import { normaliseSpec, tidyChanges, tidyDraft } from "./normalise";
 import { packageFiles } from "./package-files";
 import { applyChanges, refinementSchema } from "./patch";
+import { repairDraft, strandedStates } from "./repair";
 import { parsePrompt } from "./prompt";
 import type { Stage } from "./stages";
 import {
@@ -37,9 +38,10 @@ type Parsed =
 
 /** Specification -> validation -> adapter -> build check. No AI involved. */
 export async function compileSpec(
-  draft: DraftSpec,
+  given: DraftSpec,
   selection: Selection,
 ): Promise<{ spec: ComponentSpec; files: GeneratedFile[] }> {
+  const draft = repairDraft(given);
   const stack = resolveStack(selection);
   if (!stack) throw new GenerationError("unsupported_stack");
   if (validateSpec(draft).length) throw new GenerationError("invalid_spec");
@@ -126,7 +128,13 @@ async function run({
     const parsed = read(result.data);
     if ("draft" in parsed) {
       const normalised = normaliseSpec(parsed.draft);
-      problems = validateSpec(normalised).slice(0, 10);
+      problems = [
+        ...validateSpec(normalised),
+        ...strandedStates(normalised).map(
+          (name) =>
+            `State "${name}" is never changed. Read a variant or a prop instead.`,
+        ),
+      ].slice(0, 10);
       if (!problems.length) {
         const built = await build(normalised, selection, stack, onStage);
         return {

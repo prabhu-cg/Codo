@@ -37,6 +37,7 @@ const SX: Partial<Record<Style, Props>> = {
   "grid-3": columns(1, "md", 3),
   "grid-4": columns(1, "sm", 4),
   "items-center": { alignItems: "center" },
+  "items-start": { alignItems: "flex-start" },
   "justify-center": { justifyContent: "center" },
   "justify-between": { justifyContent: "space-between" },
   "gap-sm": { gap: 1 },

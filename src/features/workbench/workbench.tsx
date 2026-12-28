@@ -12,14 +12,26 @@ import {
   useSyncExternalStore,
 } from "react";
 import { strToU8, zipSync } from "fflate";
-import { Copy, Download, Moon, RefreshCw, Search, Sun } from "lucide-react";
+import {
+  Copy,
+  Download,
+  Monitor,
+  Moon,
+  RefreshCw,
+  Ruler,
+  Search,
+  Smartphone,
+  StretchHorizontal,
+  Sun,
+  Tablet,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { optionLabel } from "@/features/compatibility/registry";
 import { removals } from "@/features/generation/patch";
-import { cn } from "@/lib/utils";
 import {
   duplicateComponent,
   exportPackage,
@@ -50,10 +62,11 @@ const CodeDiff = dynamic(
 );
 
 const VIEWPORTS = {
-  desktop: { label: "Desktop", width: 1280, height: 720 },
-  tablet: { label: "Tablet", width: 768, height: 900 },
-  mobile: { label: "Mobile", width: 390, height: 720 },
-  custom: { label: "Custom", width: 1024, height: 640 },
+  full: { label: "Full width", icon: StretchHorizontal, width: 0, height: 520 },
+  desktop: { label: "Desktop", icon: Monitor, width: 1280, height: 720 },
+  tablet: { label: "Tablet", icon: Tablet, width: 768, height: 900 },
+  mobile: { label: "Mobile", icon: Smartphone, width: 390, height: 720 },
+  custom: { label: "Custom", icon: Ruler, width: 1024, height: 640 },
 };
 type Viewport = keyof typeof VIEWPORTS;
 type View = "preview" | "code" | "split";
@@ -66,7 +79,7 @@ const subscribeNarrow = (onChange: () => void) => {
 };
 
 const SOURCE = { GENERATED: "Generated", REFINED: "Refined", EDITED: "Saved" };
-const box = "bg-card rounded-card border p-4";
+const segmented = "bg-surface flex gap-0.5 rounded-full border p-0.5";
 
 const snapshotOf = (s: WorkbenchState): Snapshot =>
   s.draft ?? { code: s.current.code, values: s.current.values };
@@ -80,22 +93,21 @@ function Toggle({
   pressed,
   onClick,
   children,
-  disabled,
-  title,
+  label,
 }: {
   pressed: boolean;
   onClick: () => void;
   children: React.ReactNode;
-  disabled?: boolean;
-  title?: string;
+  /** For a button that shows only an icon. */
+  label?: string;
 }) {
   return (
     <Button
       size="xs"
       variant={pressed ? "secondary" : "ghost"}
       aria-pressed={pressed}
-      disabled={disabled}
-      title={title}
+      aria-label={label}
+      title={label}
       onClick={onClick}
     >
       {children}
@@ -166,12 +178,11 @@ export function Workbench({
     () => false,
   );
   const [chosen, setViewport] = useState<Viewport | null>(null);
-  const viewport = chosen ?? (narrow ? "mobile" : "desktop");
+  const viewport = chosen ?? (narrow ? "mobile" : "full");
   const [custom, setCustom] = useState({ width: 1024, height: 640 });
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [refreshes, setRefreshes] = useState(0);
   const [view, setView] = useState<View>("preview");
-  const [panels, setPanels] = useState({ details: true, inspector: true });
   const [log, setLog] = useState<string[]>([]);
   const [compare, setCompare] = useState<{
     version: Version;
@@ -224,7 +235,7 @@ export function Workbench({
     return () => clearTimeout(timer);
   }, [pending, initial.id]);
 
-  // Refine and History sit further down, so bring the comparison into view.
+  // On narrow screens the side panel is below, so bring the comparison up.
   useEffect(() => {
     if (compare) codePanel.current?.scrollIntoView({ block: "nearest" });
   }, [compare]);
@@ -374,82 +385,97 @@ export function Workbench({
 
   const file = `${current.spec.name}.${language === "ts" ? "tsx" : "jsx"}`;
 
-  const preview = (
-    <section aria-label="Preview" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div role="group" aria-label="Viewport" className="flex gap-1">
-          {(Object.keys(VIEWPORTS) as Viewport[]).map((key) => (
-            <Toggle
-              key={key}
-              pressed={viewport === key}
-              onClick={() => setViewport(key)}
-            >
-              {VIEWPORTS[key].label}
-            </Toggle>
-          ))}
-        </div>
-        {viewport === "custom" ? (
-          <div className="flex items-center gap-1">
-            {(["width", "height"] as const).map((side) => (
-              <Input
-                key={side}
-                type="number"
-                aria-label={`Viewport ${side}`}
-                className="h-8 w-20"
-                defaultValue={custom[side]}
-                onChange={(e) =>
-                  setCustom((c) => ({
-                    ...c,
-                    [side]: clamp(e.target.value, c[side]),
-                  }))
-                }
-              />
-            ))}
-          </div>
-        ) : null}
-        <div className="ml-auto flex gap-1">
-          <Button
-            size="xs"
-            variant="ghost"
-            aria-label={`Preview in ${theme === "light" ? "dark" : "light"} mode`}
-            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-          >
-            {theme === "light" ? <Moon aria-hidden /> : <Sun aria-hidden />}
-          </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={() => {
-              setRefreshes((n) => n + 1);
-              setLog([]);
-            }}
-          >
-            <RefreshCw aria-hidden /> Refresh
-          </Button>
-        </div>
+  const toolbar = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="View" className={segmented}>
+        {(["preview", "code", "split"] as const).map((key) => (
+          <Toggle key={key} pressed={view === key} onClick={() => setView(key)}>
+            {title(key)}
+          </Toggle>
+        ))}
       </div>
-      <div role="group" aria-label="State" className="flex flex-wrap gap-1">
-        {STATES.map((state) => {
-          const applies = showState(state, current.spec, base) !== null;
-          return (
-            <Toggle
-              key={state}
-              pressed={shownState === state}
-              disabled={!applies}
-              title={
-                applies
-                  ? undefined
-                  : "This component has no such state. A refinement can add one."
-              }
-              onClick={() => setShownState(state)}
+      {view !== "code" ? (
+        <>
+          <div role="group" aria-label="Viewport" className={segmented}>
+            {(Object.keys(VIEWPORTS) as Viewport[]).map((key) => {
+              const { label, icon: Icon } = VIEWPORTS[key];
+              return (
+                <Toggle
+                  key={key}
+                  label={label}
+                  pressed={viewport === key}
+                  onClick={() => setViewport(key)}
+                >
+                  <Icon aria-hidden />
+                </Toggle>
+              );
+            })}
+          </div>
+          {viewport === "custom" ? (
+            <div className="flex items-center gap-1">
+              {(["width", "height"] as const).map((side) => (
+                <Input
+                  key={side}
+                  type="number"
+                  aria-label={`Viewport ${side}`}
+                  className="h-8 w-20"
+                  defaultValue={custom[side]}
+                  onChange={(e) =>
+                    setCustom((c) => ({
+                      ...c,
+                      [side]: clamp(e.target.value, c[side]),
+                    }))
+                  }
+                />
+              ))}
+            </div>
+          ) : null}
+          <div className="ml-auto flex gap-1">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Preview in ${theme === "light" ? "dark" : "light"} mode`}
+              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
             >
-              {title(state)}
-            </Toggle>
-          );
-        })}
+              {theme === "light" ? <Moon aria-hidden /> : <Sun aria-hidden />}
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Refresh"
+              title="Refresh"
+              onClick={() => {
+                setRefreshes((n) => n + 1);
+                setLog([]);
+              }}
+            >
+              <RefreshCw aria-hidden />
+            </Button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+
+  const preview = (
+    <section aria-label="Preview" className="space-y-2">
+      {/* Only the states this component has. */}
+      <div role="group" aria-label="State" className="flex flex-wrap gap-1">
+        {STATES.filter(
+          (state) => showState(state, current.spec, base) !== null,
+        ).map((state) => (
+          <Toggle
+            key={state}
+            pressed={shownState === state}
+            onClick={() => setShownState(state)}
+          >
+            {title(state)}
+          </Toggle>
+        ))}
       </div>
       <Preview
         key={`${stack}-${refreshes}`}
+        controls
         stack={stack}
         width={size.width}
         height={size.height}
@@ -556,7 +582,7 @@ export function Workbench({
   );
 
   return (
-    <div className="@container mx-auto w-full max-w-[1760px] space-y-4 px-4 py-6 sm:px-6">
+    <div className="@container mx-auto w-full max-w-[1760px] space-y-4 px-4 py-4 sm:px-6">
       <Link
         href="/app/components"
         className="text-primary-text text-sm underline"
@@ -598,7 +624,7 @@ export function Workbench({
         </div>
         <Button
           size="sm"
-          variant="outline"
+          variant="ghost"
           disabled={busy || (!dirty && current.baseNumber === current.number)}
           onClick={() =>
             restore(current.baseNumber, "Back to the generated version")
@@ -635,62 +661,58 @@ export function Workbench({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y py-2">
-        <div role="group" aria-label="View" className="flex gap-1">
-          {(["preview", "code", "split"] as const).map((key) => (
-            <Toggle
-              key={key}
-              pressed={view === key}
-              onClick={() => setView(key)}
-            >
-              {title(key)}
-            </Toggle>
-          ))}
+      {server.outdated && code === current.code ? (
+        <div className="bg-primary-soft flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3">
+          <p className="mr-auto max-w-[75ch] text-sm">
+            <strong>This component is out of date.</strong> Codo now builds it
+            better. Rebuilding is free, keeps your property values and leaves
+            this version in History.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              run(
+                (r) => saveDefaults(server.id, r, values, true),
+                "Rebuilt as a new version",
+              )
+            }
+          >
+            Rebuild
+          </Button>
         </div>
-        <div role="group" aria-label="Panels" className="ml-auto flex gap-1">
-          {(["details", "inspector"] as const).map((key) => (
-            <Toggle
-              key={key}
-              pressed={panels[key]}
-              onClick={() => setPanels((p) => ({ ...p, [key]: !p[key] }))}
-            >
-              {title(key)}
-            </Toggle>
-          ))}
-        </div>
-      </div>
+      ) : null}
 
-      {/* Columns follow the room there is, not the window: the app sidebar
-          takes some of it. Narrow, everything stacks with the preview first. */}
-      <div
-        className={cn(
-          "grid grid-cols-1 items-start gap-4",
-          panels.inspector && "@4xl:grid-cols-[minmax(0,1fr)_17rem]",
-          panels.details &&
-            (panels.inspector
-              ? "@7xl:grid-cols-[18rem_minmax(0,1fr)_18rem]"
-              : "@7xl:grid-cols-[18rem_minmax(0,1fr)]"),
-        )}
-      >
-        <div
-          className={cn(
-            "min-w-0 space-y-4 @4xl:col-start-1 @4xl:row-start-1",
-            panels.details && "@7xl:col-start-2",
-          )}
-        >
+      {/* Columns follow the room there is: the app sidebar takes some of it.
+          Narrow, everything stacks with the preview first. */}
+      <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:grid-rows-[auto_1fr]">
+        <div className="min-w-0 space-y-3">
+          {toolbar}
           {view !== "code" ? preview : null}
           {view !== "preview" ? editor : null}
         </div>
 
-        {panels.inspector ? (
-          <aside
-            aria-label="Inspector"
-            className={cn(
-              "space-y-4 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1",
-              panels.details && "@7xl:col-start-3",
-            )}
-          >
-            <div className={`${box} space-y-4`}>
+        <aside
+          aria-label="Component tools"
+          className="bg-card rounded-card min-w-0 border p-4 @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1"
+        >
+          <Tabs defaultValue="properties">
+            <TabsList
+              variant="line"
+              className="grid w-full grid-cols-4 gap-0 border-b p-0 pb-1"
+            >
+              <TabsTrigger value="properties">Properties</TabsTrigger>
+              <TabsTrigger value="refine">Refine</TabsTrigger>
+              <TabsTrigger value="history">History</TabsTrigger>
+              <TabsTrigger value="export">Export</TabsTrigger>
+            </TabsList>
+            {/* Kept mounted, so a half-written refinement is not lost. */}
+            <TabsContent
+              keepMounted
+              value="properties"
+              className="space-y-4 p-1"
+            >
               <Inspector
                 spec={current.spec}
                 values={values}
@@ -731,74 +753,26 @@ export function Workbench({
                   </Button>
                 </div>
               ) : null}
-            </div>
-            <Quality
-              componentId={server.id}
-              code={code}
-              stack={stack}
-              tokens={current.spec.tokens}
-              events={events}
-              result={checked}
-              onResult={setChecked}
-            />
-            <section className={`${box} space-y-2`}>
-              <h2 className="font-sans text-sm">Export</h2>
-              <Button
-                size="xs"
-                variant="outline"
+            </TabsContent>
+            <TabsContent keepMounted value="refine" className="p-1">
+              <Refine
+                componentId={server.id}
+                requirements={current.requirements}
+                handEdited={current.handEdited || code !== current.code}
+                versionNumber={current.number}
                 disabled={busy}
-                onClick={downloadZip}
-              >
-                <Download aria-hidden /> Download package (.zip)
-              </Button>
-              <div className="flex flex-wrap gap-2">
-                <Button size="xs" variant="outline" onClick={copy}>
-                  <Copy aria-hidden /> Copy code
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  onClick={() => download(file, code)}
-                >
-                  <Download aria-hidden /> {file}
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  onClick={() => download("README.md", current.readme)}
-                >
-                  <Download aria-hidden /> README.md
-                </Button>
-              </div>
-              <p className="text-muted-foreground text-xs">
-                The package has the source, types, styles, setup, an example and
-                documentation. The code&apos;s own defaults are exported; use
-                “Make these the defaults” to include your values.
-              </p>
-            </section>
-          </aside>
-        ) : null}
-
-        {panels.details ? (
-          <aside
-            aria-label="Details"
-            className="space-y-4 @4xl:col-start-1 @4xl:row-start-2 @7xl:row-start-1"
-          >
-            <Refine
-              componentId={server.id}
-              requirements={current.requirements}
-              handEdited={current.handEdited || code !== current.code}
-              versionNumber={current.number}
-              disabled={busy}
-              cost={refineCost}
-              beforeStart={async () => void (await queue.current)}
-              onDone={refined}
-            />
-            <section className={`${box} space-y-3`}>
-              <h2 className="font-sans text-sm">History</h2>
-              <ul className="max-h-80 space-y-2 overflow-auto">
+                cost={refineCost}
+                beforeStart={async () => void (await queue.current)}
+                onDone={refined}
+              />
+            </TabsContent>
+            <TabsContent keepMounted value="history" className="p-1">
+              <ul className="space-y-3">
                 {server.versions.map((v) => (
-                  <li key={v.number} className="border-t pt-2 text-sm">
+                  <li
+                    key={v.number}
+                    className="border-b pb-3 text-sm last:border-0 last:pb-0"
+                  >
                     <p className="break-words">
                       <span className="font-semibold">{v.number}.</span>{" "}
                       {v.label}
@@ -837,9 +811,67 @@ export function Workbench({
                   </li>
                 ))}
               </ul>
-            </section>
-            <section className={`${box} space-y-3`}>
-              <h2 className="font-sans text-sm">About</h2>
+            </TabsContent>
+            <TabsContent keepMounted value="export" className="space-y-3 p-1">
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full justify-start"
+                disabled={busy}
+                onClick={downloadZip}
+              >
+                <Download aria-hidden /> Download package (.zip)
+              </Button>
+              <div className="grid gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={copy}
+                >
+                  <Copy aria-hidden /> Copy code
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => download(file, code)}
+                >
+                  <Download aria-hidden /> {file}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => download("README.md", current.readme)}
+                >
+                  <Download aria-hidden /> README.md
+                </Button>
+              </div>
+              <p className="text-muted-foreground text-xs">
+                The package has the source, types, styles, setup, an example and
+                documentation. The code&apos;s own defaults are exported; use
+                “Make these the defaults” to include your values.
+              </p>
+            </TabsContent>
+          </Tabs>
+        </aside>
+
+        <div className="min-w-0 space-y-3 @4xl:col-start-1">
+          <Quality
+            componentId={server.id}
+            code={code}
+            stack={stack}
+            tokens={current.spec.tokens}
+            events={events}
+            result={checked}
+            onResult={setChecked}
+          />
+          <details className="bg-card rounded-card border p-4">
+            <summary className="cursor-pointer text-sm font-semibold">
+              About this component
+            </summary>
+            <div className="mt-3 max-w-[75ch] space-y-3">
               <p className="text-sm">{current.spec.description}</p>
               <Facts title="Your request" items={[server.prompt]} />
               <Facts
@@ -867,9 +899,9 @@ export function Workbench({
                   {JSON.stringify(current.spec, null, 2)}
                 </pre>
               </details>
-            </section>
-          </aside>
-        ) : null}
+            </div>
+          </details>
+        </div>
       </div>
     </div>
   );

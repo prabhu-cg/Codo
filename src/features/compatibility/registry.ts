@@ -40,7 +40,7 @@ export const CATEGORIES: Record<
         label: "React",
         version: ">=18.0.0",
         help: "A function component with typed props.",
-        adapterVersion: "2",
+        adapterVersion: "4",
         maturity: "verified",
       },
     ],

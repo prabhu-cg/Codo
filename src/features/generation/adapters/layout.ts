@@ -13,6 +13,7 @@ const LAYOUT = new Set<Style>([
   "grid-3",
   "grid-4",
   "items-center",
+  "items-start",
   "justify-center",
   "justify-between",
   "gap-sm",

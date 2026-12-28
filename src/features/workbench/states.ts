@@ -35,6 +35,21 @@ export function withInitialState(
   );
 }
 
+/**
+ * The on/off props the state buttons control, such as "loading" and "error",
+ * each switched off. They are moments, not settings, so they have one control
+ * and are never saved as on by default.
+ */
+export function restingValues(spec: ComponentSpec): Record<string, false> {
+  return Object.fromEntries(
+    spec.props
+      .filter(
+        (p) => p.type === "boolean" && STATES.some((s) => named(s, p.name)),
+      )
+      .map((p) => [p.name, false as const]),
+  );
+}
+
 type Shown = Pick<RenderMessage, "force" | "code"> & { values: Values };
 
 /**
@@ -47,7 +62,11 @@ export function showState(
   spec: ComponentSpec,
   { code, values }: { code: string; values: Values },
 ): Shown | null {
-  const shown: Shown = { code, values: { ...values }, force: null };
+  const shown: Shown = {
+    code,
+    values: { ...values, ...restingValues(spec) },
+    force: null,
+  };
   const hasControl = spec.elements.some((e) => CONTROLS.has(e.tag));
   if (state === "default") return shown;
   if (state === "hover" || state === "focus" || state === "active")
@@ -74,7 +93,9 @@ export function showState(
       prop.type === "string" &&
       /^error(message|text)?$/i.test(prop.name)
     ) {
-      shown.values[prop.name] = "Something went wrong.";
+      // The reader's own message, or the default, is what they want to see.
+      const written = values[prop.name] ?? JSON.parse(prop.defaultJson);
+      shown.values[prop.name] = written || "Something went wrong.";
       applies = true;
     }
   }

@@ -118,6 +118,9 @@ function classes(style: Style, tokens: DraftSpec["tokens"]): string {
     "icon-plus": "",
     "icon-close": "",
     "icon-star": "",
+    "items-start": "items-start",
+    "fill-accent": "",
+    "fill-image": "",
   };
   return map[style];
 }

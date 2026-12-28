@@ -28,7 +28,7 @@ export default function PricingPage() {
             },
             {
               title: "Bring your own key",
-              text: "In development, for every plan. You will pay your provider directly and use no managed credits. Codo's own resource limits will still apply.",
+              text: "Available with Groq. You pay Groq directly and use no managed generations. Codo's own usage limits still apply.",
             },
           ]}
         />

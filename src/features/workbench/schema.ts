@@ -48,5 +48,7 @@ export type WorkbenchState = {
   revision: number;
   draft: Snapshot | null;
   current: Version;
+  /** Codo would now build this version differently. */
+  outdated: boolean;
   versions: VersionMeta[];
 };

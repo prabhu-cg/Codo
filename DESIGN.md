@@ -41,7 +41,7 @@ Built in `src/features/workbench/`.
 
 | Component                | Behaviour                                                                                                                                                                                                       |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workbench                | Columns follow the container: details, preview, inspector when wide; preview and inspector when medium; stacked, preview first.                                                                                 |
+| Workbench                | One canvas (a toolbar, then preview and/or code) beside one tabbed panel: Properties, Refine, History, Export. Checks and About sit under the canvas. Narrow, it stacks, canvas first.                          |
 | Preview panel            | Sandboxed frame on a desk ground, with viewport and state toggles. It never inherits Codo's tokens or theme.                                                                                                    |
 | Properties inspector     | Labelled fields for properties, variants and starting state; 12px/600 group labels, sentence case.                                                                                                              |
 | Code editor              | Monaco with Geist Mono; follows the Codo theme. Comparison replaces it until closed.                                                                                                                            |

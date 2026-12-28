@@ -1,3 +1,4 @@
+import { repairDraft } from "./repair";
 import { type DraftSpec, STYLES } from "./spec";
 
 const KNOWN_STYLES = new Set<unknown>(STYLES);
@@ -256,13 +257,20 @@ export function componentName(value: string): string {
 }
 
 /** The only renaming done to a draft; references are checked as written. */
-export function normaliseSpec(draft: DraftSpec): DraftSpec {
+export function normaliseSpec(given: DraftSpec): DraftSpec {
+  const draft = repairDraft(given);
   const trim = (list: string[]) => [
     ...new Set(list.map((s) => s.trim()).filter(Boolean)),
   ];
   return {
     ...draft,
     name: componentName(draft.name),
+    // Without a message, switching the error on would show nothing.
+    props: draft.props.map((p) =>
+      p.name === "errorMessage" && p.type === "string" && p.defaultJson === '""'
+        ? { ...p, defaultJson: '"Something went wrong."' }
+        : p,
+    ),
     interactions: trim(draft.interactions),
     responsive: trim(draft.responsive),
     accessibility: trim(draft.accessibility),

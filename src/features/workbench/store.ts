@@ -1,5 +1,6 @@
 import "server-only";
 import type { GeneratedFile } from "@/features/generation/adapters/types";
+import { compileSpec, draftOf } from "@/features/generation/orchestrator";
 import type { ComponentSpec } from "@/features/generation/spec";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
@@ -156,7 +157,18 @@ export async function readState(
       select: { number: true, source: true, label: true, createdAt: true },
     }),
   ]);
+  const version = toVersion(current);
+  // Rebuilding would overwrite hand edits, so those are never out of date.
+  const rebuilt = current.handEdited
+    ? null
+    : await compileSpec(draftOf(version.spec), {
+        framework: "react",
+        language: component.language === "js" ? "js" : "ts",
+        css: component.css,
+        library: component.library,
+      }).catch(() => null);
   return {
+    outdated: !!rebuilt && rebuilt.files[0].content !== version.code,
     id,
     name: component.name,
     language: component.language === "js" ? "js" : "ts",
@@ -167,7 +179,7 @@ export async function readState(
     currentNumber: component.currentNumber,
     revision: component.revision,
     draft: component.draft as Snapshot | null,
-    current: toVersion(current),
+    current: version,
     versions: versions.map((v) => ({
       ...v,
       createdAt: v.createdAt.toISOString(),

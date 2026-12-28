@@ -1,3 +1,4 @@
+import { stateChoices } from "./inspector";
 // @vitest-environment node
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
@@ -212,5 +213,39 @@ describe("preview and defaults", () => {
     const next = applyValues(draft, { tiers: [], unknown: 1 });
     expect(next.props.find((p) => p.name === "tiers")?.defaultJson).toBe("[]");
     expect(next.props).toHaveLength(draft.props.length);
+  });
+});
+
+describe("state choices", () => {
+  it("lists what the component's buttons can set", () => {
+    const spec = { ...pricingDraft(), specVersion: "1.0", dependencies: [] };
+    expect(
+      stateChoices(spec as never, "billing", {}).map((c) => c.value),
+    ).toEqual(["monthly", "annual"]);
+    expect(stateChoices(spec as never, "nothing", {})).toEqual([]);
+  });
+});
+
+describe("state-controlled properties", () => {
+  const draft = pricingDraft();
+  const add = (name: string, type: "boolean" | "string", json: string) =>
+    draft.props.push({
+      name,
+      type,
+      description: "",
+      defaultJson: json,
+      itemFields: [],
+    });
+  add("error", "boolean", "true");
+  add("errorMessage", "string", '""');
+  const spec = { ...draft, specVersion: "1.0", dependencies: [] } as never;
+  const edits = { code: "", values: { errorMessage: "No network" } };
+
+  it("are off unless their state button is chosen", () => {
+    expect(showState("default", spec, edits)?.values.error).toBe(false);
+    expect(showState("error", spec, edits)?.values).toMatchObject({
+      error: true,
+      errorMessage: "No network",
+    });
   });
 });

@@ -80,6 +80,9 @@ function classes(style: Style, tokens: Tokens, tag: string): string {
     "icon-plus": "",
     "icon-close": "",
     "icon-star": "",
+    "items-start": "align-items-start",
+    "fill-accent": "",
+    "fill-image": "",
   };
   return map[style];
 }

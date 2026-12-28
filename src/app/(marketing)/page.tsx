@@ -195,7 +195,7 @@ export default function HomePage() {
             },
             {
               title: "Your own key",
-              text: "In development: connect a supported provider and pay them directly, with keys encrypted on the server.",
+              text: "Connect your Groq account and pay Groq directly. Your key is encrypted on the server. OpenAI and Anthropic are coming soon.",
             },
           ]}
         />

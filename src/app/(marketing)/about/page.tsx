@@ -28,8 +28,8 @@ export default function AboutPage() {
       <section>
         <h2>Where it stands</h2>
         <p>
-          Early development. You can generate React components today; preview,
-          editing and billing are still being built.{" "}
+          Early development. You can generate, preview, edit and export React
+          components today. Paid plans are not on sale yet.{" "}
           <Link href="/features">See feature status</Link> or{" "}
           <a href="#contact">get in touch</a>.
         </p>

@@ -56,7 +56,7 @@ export default async function ProjectPage({
         }
       />
       {components.length ? (
-        <ComponentList items={components} />
+        <ComponentList items={components} showProject={false} />
       ) : (
         <EmptyState
           title="No components yet"

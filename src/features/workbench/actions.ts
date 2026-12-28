@@ -6,6 +6,7 @@ import { requireUser } from "@/features/auth/queries";
 import { buildPackage } from "@/features/export/package";
 import { resolveStack } from "@/features/generation/adapters/registry";
 import { compileSpec, draftOf } from "@/features/generation/orchestrator";
+import { restingValues } from "./states";
 import { checkPackage } from "@/features/validation/check";
 import { checkSchema, reportText } from "@/features/validation/report";
 import { Prisma } from "@/generated/prisma/client";
@@ -204,6 +205,7 @@ export async function saveDefaults(
   componentId: string,
   revision: number,
   values: Values,
+  rebuild = false,
 ) {
   return guarded(componentId, async (userId) => {
     const chosen = valuesSchema.parse(values);
@@ -218,7 +220,10 @@ export async function saveDefaults(
         "The code has hand edits, so new defaults would overwrite them. Change the code instead.",
       );
     const built = await compileSpec(
-      applyValues(draftOf(current.spec), chosen),
+      applyValues(draftOf(current.spec), {
+        ...chosen,
+        ...restingValues(current.spec),
+      }),
       {
         framework: "react",
         language: state.language,
@@ -232,7 +237,7 @@ export async function saveDefaults(
       await claim(tx, userId, componentId, revision, { draft: Prisma.DbNull });
       const number = await addVersion(tx, componentId, {
         source: "EDITED",
-        label: "New defaults",
+        label: rebuild === true ? "Rebuilt" : "New defaults",
         spec: built.spec,
         code: built.files[0].content,
         readme: built.files[1].content,
