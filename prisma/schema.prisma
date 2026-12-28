@@ -1,0 +1,14 @@
+// Prisma schema for Codo.
+//
+// Phase 0 establishes the toolchain only; models arrive with the phase that
+// needs them (see docs/phase-plan.md). Supabase's `auth` schema is never
+// tracked here: Prisma's drift detection would offer to reset it.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
