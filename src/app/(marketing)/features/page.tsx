@@ -1,9 +1,5 @@
 import { LinkButton } from "@/components/link-button";
-import {
-  Points,
-  Section,
-  SectionHeading,
-} from "@/components/marketing/section";
+import { Points, Section, PageIntro } from "@/components/marketing/section";
 import { type Status, StatusBadge } from "@/components/marketing/status-badge";
 import { pageMetadata } from "@/lib/site";
 
@@ -101,16 +97,16 @@ const GROUPS: { title: string; items: [string, Status, string][] }[] = [
 export default function FeaturesPage() {
   return (
     <>
+      <PageIntro
+        title="Features"
+        description="Codo is in early development, so every feature here says where it stands."
+      />
       {GROUPS.map((group, i) => (
-        <Section key={group.title} desk={i % 2 === 0}>
-          {i === 0 ? (
-            <SectionHeading
-              as="h1"
-              title="Features"
-              description="Codo is in early development, so every feature here says where it stands."
-            />
-          ) : null}
-          <h2 className="mb-6 text-2xl">{group.title}</h2>
+        <Section
+          key={group.title}
+          title={group.title}
+          tone={i % 2 ? "desk" : "paper"}
+        >
           <Points
             items={group.items.map(([title, status, text]) => ({
               title,

@@ -49,3 +49,8 @@ next-env.d.ts
 # impeccable review captures (regenerated, not source)
 /.impeccable/review/
 src/test/.generated*
+
+# Design working files
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/config.local.json

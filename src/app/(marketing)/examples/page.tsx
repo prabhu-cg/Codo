@@ -1,4 +1,4 @@
-import { Section, SectionHeading } from "@/components/marketing/section";
+import { PageIntro, Section } from "@/components/marketing/section";
 import { Gallery } from "@/features/examples/gallery";
 import { pageMetadata } from "@/lib/site";
 
@@ -10,14 +10,15 @@ export const metadata = pageMetadata(
 
 export default function ExamplesPage() {
   return (
-    <Section desk>
-      <SectionHeading
-        as="h1"
+    <>
+      <PageIntro
         title="Component examples"
         description="Try them here without an account. They are hand-built demonstrations, not AI output."
       />
-      <h2 className="sr-only">Gallery</h2>
-      <Gallery />
-    </Section>
+      <Section>
+        <h2 className="sr-only">Gallery</h2>
+        <Gallery />
+      </Section>
+    </>
   );
 }

@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
 import { LinkButton } from "@/components/link-button";
-import { DemoWorkbench } from "@/components/marketing/demo-workbench";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { PlanGrid } from "@/components/marketing/plan-grid";
-import {
-  Points,
-  Section,
-  SectionHeading,
-} from "@/components/marketing/section";
+import { Points, Section, WRAP } from "@/components/marketing/section";
 import {
   Accordion,
   AccordionContent,
@@ -16,7 +11,9 @@ import {
 } from "@/components/ui/accordion";
 import { EXAMPLES } from "@/features/examples/data";
 import { ExampleCard } from "@/features/examples/example-card";
+import { Bench } from "@/features/showcase/bench";
 import { clientEnv } from "@/lib/env/client";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -39,6 +36,62 @@ const FAQ = [
   ],
 ];
 
+/** A real run, shown stage by stage. */
+const STAGES = [
+  {
+    title: "You describe it",
+    text: "One component, in plain words.",
+    sample:
+      "Create a responsive pricing card with three tiers, a highlighted recommended plan, monthly and annual billing and accessible interactions.",
+  },
+  {
+    title: "AI writes a specification",
+    text: "Properties, states, structure and behaviour. No code yet.",
+    sample:
+      '"states": [{\n  "name": "billing",\n  "type": "string",\n  "initialJson": "\\"monthly\\""\n}]',
+  },
+  {
+    title: "Codo checks it",
+    text: "Fixed rules, not guesses.",
+    sample:
+      "Every reference resolves\nEvery control has a name\nNo script URLs\nImports are declared",
+  },
+  {
+    title: "Adapters write the code",
+    text: "The same specification always gives the same code.",
+    sample: 'const [billing, setBilling] =\n  useState<string>("monthly");',
+  },
+];
+
+const STACK = [
+  [
+    "Framework",
+    "React, in TypeScript or JavaScript",
+    "Others, once their adapters are tested",
+  ],
+  ["CSS framework", "Tailwind CSS", "Bootstrap"],
+  [
+    "Component library",
+    "None: plain semantic HTML",
+    "Material UI and Chakra UI",
+  ],
+];
+
+const AUDIENCE = [
+  [
+    "Designers",
+    "UX, UI and product designers who want working components, not only pictures.",
+  ],
+  [
+    "Developers",
+    "Frontend and independent developers who want a solid start in their own stack.",
+  ],
+  [
+    "Teams and agencies",
+    "Design-system teams, agencies, freelancers and small product teams who reuse work across projects.",
+  ],
+];
+
 export default function HomePage() {
   return (
     <>
@@ -50,194 +103,162 @@ export default function HomePage() {
           url: clientEnv.NEXT_PUBLIC_APP_URL,
         }}
       />
-      <Section desk className="text-center">
-        <h1 className="mx-auto max-w-3xl text-5xl leading-none sm:text-7xl">
-          Build components.{" "}
-          <span className="text-primary-text inline-block">Your way.</span>
-        </h1>
-        <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-lg">
-          Turn prompts into reusable UI components. Choose your technology
-          stack, customise every detail and export code that&rsquo;s ready to
-          work in your project.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <LinkButton href="/signup" size="lg" prefetch={false}>
-            Start building free
-          </LinkButton>
-          <LinkButton href="/examples" size="lg" variant="outline">
-            Explore components
-          </LinkButton>
-        </div>
-        <p className="text-muted-foreground mt-4 text-sm">
-          Early version: React and Tailwind CSS today. Live preview is not
-          available yet.
-        </p>
-        <div className="mx-auto mt-12 max-w-4xl">
-          <DemoWorkbench />
-        </div>
-      </Section>
 
-      <Section>
-        <SectionHeading
-          title="Generated code is only the start"
-          description="A snippet from a chat window still has to be checked, configured and made to fit."
-        />
-        <Points
-          columns={2}
-          items={[
-            {
-              title: "The problem",
-              text: "One-off code arrives with unknown dependencies, one fixed look, no states and no documentation, so it is rewritten before it is reused.",
-            },
-            {
-              title: "What Codo is for",
-              text: "A component you can preview, configure, refine, check and export with the dependencies and notes it needs.",
-            },
-          ]}
-        />
-      </Section>
+      <div className="band-desk border-b">
+        <div className={cn(WRAP, "pt-12 pb-16 text-center sm:pt-16")}>
+          <h1 className="text-5xl leading-none text-balance sm:text-7xl">
+            Build components.{" "}
+            <span className="text-primary-text inline-block">Your way.</span>
+          </h1>
+          <p className="text-muted-foreground mx-auto mt-5 mb-8 max-w-xl text-lg text-pretty">
+            Describe a component and get working React and Tailwind code you can
+            copy into your project.
+          </p>
+          <Bench />
+        </div>
+      </div>
 
-      <Section desk>
-        <SectionHeading eyebrow="How it works" title="From prompt to export" />
-        <Points
-          items={[
-            {
-              title: "1. Describe it",
-              text: "Say what the component should do in plain language.",
-            },
-            {
-              title: "2. Choose your stack and adjust",
-              text: "Pick technologies, then change properties, variants and states against an interactive preview.",
-            },
-            {
-              title: "3. Export the code",
-              text: "Take the code, its dependencies and documentation into your project.",
-            },
-          ]}
-        />
-        <p className="mt-8 text-center">
+      <Section tone="ink">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <h2 className="max-w-xl text-4xl leading-tight text-balance sm:text-5xl">
+            Generated code is only the start
+          </h2>
+          <p className="text-muted-foreground max-w-sm text-pretty">
+            A snippet from a chat window still has to be checked, configured and
+            made to fit. So Codo never lets AI write the code directly.
+          </p>
+        </div>
+        <ol className="mt-12 grid gap-px sm:grid-cols-2 lg:grid-cols-4">
+          {STAGES.map((stage, i) => (
+            <li
+              key={stage.title}
+              className="flex flex-col border-t py-5 sm:pr-6"
+            >
+              <h3 className="font-sans text-base font-semibold">
+                <span className="text-primary-text mr-2 tabular-nums">
+                  {i + 1}.
+                </span>
+                {stage.title}
+              </h3>
+              <p className="text-muted-foreground mt-1 mb-4 text-sm">
+                {stage.text}
+              </p>
+              <pre className="bg-card mt-auto min-h-32 rounded-xl p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+                {stage.sample}
+              </pre>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-8">
           <LinkButton href="/how-it-works" variant="outline">
             See each step
           </LinkButton>
         </p>
       </Section>
 
-      <Section>
-        <SectionHeading
-          eyebrow="Technology choices"
-          title="Your stack, chosen on purpose"
-          description="A CSS framework controls styling and layout. A component library provides ready-made parts with behaviour. You choose each separately."
-        />
-        <Points
-          items={[
-            { title: "Framework", text: "React, in TypeScript or JavaScript." },
-            { title: "CSS framework", text: "Tailwind CSS or Bootstrap." },
-            {
-              title: "Component library",
-              text: "Material UI or Chakra UI. Combinations are checked by fixed rules, not guessed by AI.",
-            },
-          ]}
-        />
+      <Section
+        title="Your stack, chosen on purpose"
+        description="A CSS framework controls styling and layout. A component library provides ready-made parts with behaviour. You choose each separately."
+      >
+        <ul className="border-b">
+          {STACK.map(([choice, today, next]) => (
+            <li
+              key={choice}
+              className="grid gap-3 border-t py-5 sm:grid-cols-[11rem_1fr_1fr] sm:gap-6"
+            >
+              <h3 className="text-foreground font-semibold">{choice}</h3>
+              <p className="text-foreground">
+                <span className="text-muted-foreground block text-sm">
+                  Works today
+                </span>
+                {today}
+              </p>
+              <p className="text-muted-foreground">
+                <span className="block text-sm">In development</span>
+                {next}
+              </p>
+            </li>
+          ))}
+        </ul>
       </Section>
 
-      <Section desk>
-        <SectionHeading
-          eyebrow="Reusable components"
-          title="Built to be used again"
-        />
+      <Section tone="desk" title="Built to be used again">
         <Points
           items={[
             {
-              title: "Properties",
-              text: "Change content and behaviour without editing the source.",
+              title: "Properties and variants",
+              text: "Content and behaviour are props with defaults, so you change them without rewriting the component.",
             },
             {
-              title: "Variants and states",
-              text: "Loading, disabled, empty and error, not only the happy path.",
+              title: "Code you can read",
+              text: "Plain React with dependencies and usage notes alongside.",
             },
-            {
-              title: "Code export",
-              text: "Readable code with dependencies and usage notes.",
-            },
-          ]}
-        />
-      </Section>
-
-      <Section>
-        <SectionHeading
-          eyebrow="AI your way"
-          title="Managed AI, or your own key"
-        />
-        <Points
-          columns={2}
-          items={[
             {
               title: "Codo-managed AI",
               text: "No setup. Each plan includes a monthly number of generations; none is unlimited.",
             },
             {
-              title: "Bring your own key (BYOK)",
-              text: "Connect a supported provider, pay them directly and use no Codo credits. Keys are encrypted on the server and never sent back to the browser.",
+              title: "Your own key",
+              text: "In development: connect a supported provider and pay them directly, with keys encrypted on the server.",
             },
           ]}
         />
       </Section>
 
-      <Section desk>
-        <SectionHeading
-          eyebrow="Component gallery"
-          title="Try a few by hand"
-          description="Hand-built demonstrations of the kinds of component Codo is designed to make."
-        />
-        <div className="grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
+      <Section>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-3xl sm:text-4xl">Try a few by hand</h2>
+            <p className="text-muted-foreground mt-2 max-w-md">
+              Hand-built demonstrations of the kinds of component Codo is
+              designed to make.
+            </p>
+          </div>
+          <LinkButton href="/examples" variant="outline">
+            See all examples
+          </LinkButton>
+        </div>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {EXAMPLES.slice(2, 5).map((example) => (
             <ExampleCard key={example.slug} example={example} />
           ))}
         </div>
-        <p className="mt-8 text-center">
-          <LinkButton href="/examples" variant="outline">
-            See all examples
-          </LinkButton>
-        </p>
+      </Section>
+
+      <Section tone="desk">
+        <h2 className="sr-only">Who it is for</h2>
+        <ul>
+          {AUDIENCE.map(([who, text]) => (
+            <li
+              key={who}
+              className="grid items-baseline gap-2 border-t py-6 first:border-t-0 lg:grid-cols-2 lg:gap-16"
+            >
+              <h3 className="font-display text-4xl sm:text-5xl">{who}</h3>
+              <p className="text-muted-foreground max-w-md">{text}</p>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section>
-        <SectionHeading title="Who it is for" />
-        <Points
-          items={[
-            {
-              title: "Designers",
-              text: "UX, UI and product designers who want working components, not only pictures.",
-            },
-            {
-              title: "Developers",
-              text: "Frontend and independent developers who want a solid start in their own stack.",
-            },
-            {
-              title: "Teams and agencies",
-              text: "Design-system teams, agencies, freelancers and small product teams who reuse work across projects.",
-            },
-          ]}
-        />
-      </Section>
-
-      <Section desk>
-        <SectionHeading
-          eyebrow="Pricing preview"
-          title="Planned plans"
-          description="Prices and limits may change before launch. Paid plans are not on sale yet."
-        />
-        <PlanGrid />
-        <p className="mt-8 text-center">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-3xl sm:text-4xl">Planned plans</h2>
+            <p className="text-muted-foreground mt-2">
+              Prices and limits may change. Paid plans are not on sale yet.
+            </p>
+          </div>
           <LinkButton href="/pricing" variant="outline">
             Compare plans
           </LinkButton>
-        </p>
+        </div>
+        <div className="mt-10">
+          <PlanGrid />
+        </div>
       </Section>
 
-      <Section>
-        <SectionHeading title="Questions" />
-        <Accordion className="mx-auto max-w-2xl">
+      <Section title="Questions">
+        <Accordion>
           {FAQ.map(([question, answer]) => (
             <AccordionItem key={question} value={question}>
               <AccordionTrigger>{question}</AccordionTrigger>
@@ -249,14 +270,20 @@ export default function HomePage() {
         </Accordion>
       </Section>
 
-      <Section desk className="text-center">
-        <SectionHeading
-          title="Start with a project"
-          description="Create a free account and be ready when generation arrives."
-        />
-        <LinkButton href="/signup" size="lg" prefetch={false}>
-          Start building free
-        </LinkButton>
+      <Section tone="amber">
+        <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <h2 className="max-w-2xl text-5xl leading-none text-balance sm:text-6xl">
+            Describe your first component
+          </h2>
+          <LinkButton
+            href="/signup"
+            size="lg"
+            prefetch={false}
+            className="bg-foreground hover:bg-foreground/85 shrink-0 text-white"
+          >
+            Start building free
+          </LinkButton>
+        </div>
       </Section>
     </>
   );

@@ -1,5 +1,5 @@
 import { LinkButton } from "@/components/link-button";
-import { Section, SectionHeading } from "@/components/marketing/section";
+import { Section, PageIntro } from "@/components/marketing/section";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata = pageMetadata(
@@ -38,21 +38,23 @@ const STEPS = [
 export default function HowItWorksPage() {
   return (
     <>
-      <Section desk>
-        <SectionHeading
-          as="h1"
-          title="How it works"
-          description="The pipeline Codo is built around. Generation works today; preview, editing and packaged export are still in development."
-        />
-        <ol className="mx-auto max-w-2xl">
+      <PageIntro
+        title="How it works"
+        description="The pipeline Codo is built around. Generation works today; preview, editing and packaged export are still in development."
+      />
+      <Section>
+        <ol className="mx-auto max-w-3xl border-b">
           {STEPS.map(([title, text], i) => (
-            <li key={title} className="flex gap-4 border-t py-4">
-              <span className="bg-primary-soft text-primary-text flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold tabular-nums">
+            <li
+              key={title}
+              className="grid grid-cols-[3rem_1fr] gap-4 border-t py-6 sm:grid-cols-[5rem_1fr]"
+            >
+              <span className="text-primary-text font-display text-3xl tabular-nums">
                 {i + 1}
               </span>
               <div>
-                <h2 className="font-sans text-base">{title}</h2>
-                <p className="text-muted-foreground text-sm">{text}</p>
+                <h2 className="text-foreground text-2xl">{title}</h2>
+                <p className="text-muted-foreground mt-1">{text}</p>
               </div>
             </li>
           ))}

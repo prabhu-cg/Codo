@@ -1,87 +1,112 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** A full-width band; pages alternate `desk` and paper. */
+const TONES = {
+  paper: "",
+  desk: "band-desk",
+  ink: "band-ink",
+  amber: "band-amber",
+};
+
+export const WRAP = "mx-auto w-full max-w-6xl px-4 sm:px-6";
+
+/**
+ * A full-width band. With a `title` it reads as two columns from `lg`: the
+ * heading holds the left edge while the content runs on the right.
+ */
 export function Section({
-  desk = false,
+  tone = "paper",
   id,
+  title,
+  description,
   children,
   className,
 }: {
-  desk?: boolean;
+  tone?: keyof typeof TONES;
   id?: string;
+  title?: string;
+  description?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section id={id} className={cn("border-b", desk && "band-desk")}>
+    <section id={id} className={cn("border-b", TONES[tone])}>
       <div
         className={cn(
-          "mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20",
+          WRAP,
+          "py-16 sm:py-24",
+          title && "grid gap-10 lg:grid-cols-[19rem_1fr] lg:gap-16",
           className,
         )}
       >
-        {children}
+        {title ? (
+          <div className="space-y-4 self-start lg:sticky lg:top-24">
+            <h2 className="text-3xl leading-tight text-balance sm:text-4xl">
+              {title}
+            </h2>
+            {description ? (
+              <p className="text-muted-foreground text-pretty">{description}</p>
+            ) : null}
+          </div>
+        ) : null}
+        {title ? <div className="min-w-0">{children}</div> : children}
       </div>
     </section>
   );
 }
 
-export function SectionHeading({
-  eyebrow,
+/** The top of every page but the home page. */
+export function PageIntro({
   title,
   description,
-  as: Heading = "h2",
+  centered = false,
 }: {
-  eyebrow?: string;
   title: string;
-  description?: string;
-  as?: "h1" | "h2";
+  description?: ReactNode;
+  centered?: boolean;
 }) {
   return (
-    <div className="mx-auto mb-10 max-w-2xl space-y-3 text-center">
-      {eyebrow ? (
-        <p className="text-primary-text text-sm font-semibold">{eyebrow}</p>
-      ) : null}
-      <Heading
+    <div className="band-desk border-b">
+      <div
         className={cn(
-          "text-balance",
-          Heading === "h1" ? "text-4xl sm:text-5xl" : "text-3xl sm:text-4xl",
+          WRAP,
+          "grid gap-6 pt-20 pb-12 sm:pt-28",
+          centered
+            ? "justify-items-center text-center"
+            : "items-end lg:grid-cols-2 lg:gap-16",
         )}
       >
-        {title}
-      </Heading>
-      {description ? (
-        <p className="text-muted-foreground text-lg text-balance">
-          {description}
-        </p>
-      ) : null}
+        <h1 className="text-5xl leading-none text-balance sm:text-7xl">
+          {title}
+        </h1>
+        {description ? (
+          <p className="text-muted-foreground max-w-xl text-lg text-pretty">
+            {description}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-/** A hairline-divided list of short points: no boxed, identical cards. */
+/** Ruled rows of short points: title on the left, explanation beside it. */
 export function Points({
   items,
-  columns = 3,
 }: {
   items: { title: string; text: string; badge?: ReactNode }[];
-  columns?: 2 | 3;
 }) {
   return (
-    <ul
-      className={cn(
-        "grid gap-x-10 gap-y-8 sm:grid-cols-2",
-        columns === 3 && "lg:grid-cols-3",
-      )}
-    >
+    <ul className="border-b">
       {items.map((item) => (
-        <li key={item.title} className="border-t pt-4">
-          <h3 className="text-foreground flex flex-wrap items-center gap-2 text-base font-semibold">
+        <li
+          key={item.title}
+          className="grid gap-2 border-t py-5 sm:grid-cols-[14rem_1fr] sm:gap-8"
+        >
+          <h3 className="text-foreground flex flex-wrap items-center gap-2 self-start font-sans text-base font-semibold">
             {item.title}
             {item.badge}
           </h3>
-          <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">
+          <p className="text-muted-foreground max-w-[65ch] leading-relaxed">
             {item.text}
           </p>
         </li>

@@ -47,6 +47,13 @@ Specified here, built in later phases (see `docs/phase-plan.md`). Codo does not 
 | Code editor              | Geist Mono in a 20px panel with file tabs; follows the Codo theme.                                                                      |
 | Technology configuration | Native selects for framework, CSS framework, library and language. Blocked combinations are disabled with the reason visible.           |
 
+## Marketing and sign-in layout
+
+- **Bands:** `Section tone` is paper, desk, `ink` or `amber`. Charcoal and amber bands keep their colour in light and dark and re-point the tokens inside them. At most one amber band a page.
+- **Headings:** no eyebrow labels. A titled `Section` holds its heading in a left column from `lg`; other pages open with `PageIntro`.
+- **Bench:** the home page runs components Codo really generated (`src/features/showcase`), shown with their exact source and prompt. Never substitute hand-written ones.
+- **Sign-in:** from `lg`, photograph left (58%) under a flat charcoal scrim, form right on desk. Credit in `public/auth/CREDITS.md`.
+
 ## Brand
 
 The mark is the owner's artwork: an amber cube (`#D4A615`) between two braces (`public/brand/codo-mark.svg`). Braces are black on light grounds and follow the text colour on dark.

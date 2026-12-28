@@ -1,4 +1,4 @@
-import { Section, SectionHeading } from "@/components/marketing/section";
+import { PageIntro, Section } from "@/components/marketing/section";
 import { ContactForm } from "@/features/contact/contact-form";
 import { pageMetadata } from "@/lib/site";
 
@@ -10,15 +10,17 @@ export const metadata = pageMetadata(
 
 export default function ContactPage() {
   return (
-    <Section desk>
-      <SectionHeading
-        as="h1"
+    <>
+      <PageIntro
+        centered
         title="Contact"
         description="Questions, feedback or a data request."
       />
-      <div className="bg-card rounded-card mx-auto max-w-md border p-6">
-        <ContactForm />
-      </div>
-    </Section>
+      <Section>
+        <div className="bg-card rounded-card mx-auto max-w-xl border p-6 sm:p-8">
+          <ContactForm />
+        </div>
+      </Section>
+    </>
   );
 }

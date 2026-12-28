@@ -87,14 +87,15 @@ test("examples can be searched, filtered and built from", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fnew%3Fexample%3Dtabs/);
 });
 
-test("the demonstration updates and the contact form validates", async ({
-  page,
-}) => {
+test("the bench and the contact form work", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Title").fill("Studio");
-  await expect(page.getByLabel("Example usage code")).toContainText(
-    'title="Studio"',
+  await page.getByRole("button", { name: "Sign-up form" }).click();
+  await expect(page.getByLabel("Source of SignUpForm.tsx")).toContainText(
+    "export function SignUpForm",
   );
+  await page.getByLabel("Describe a component").fill("A small blue button");
+  await page.getByRole("button", { name: "Generate free" }).click();
+  await expect(page).toHaveURL(/\/signup\?next=%2Fapp%2Fnew%3Fprompt%3D/);
   await page.goto("/contact");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Enter your name")).toBeVisible();

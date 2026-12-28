@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageContainer, PageHeader } from "@/components/layout/page-shell";
 import { findExample } from "@/features/examples/data";
 import { Generator } from "@/features/generation/generator";
+import { MAX_PROMPT } from "@/features/generation/prompt";
 import { getUsage } from "@/features/generation/queries";
 import { listProjects } from "@/features/projects/queries";
 
@@ -12,6 +13,9 @@ export default async function NewComponentPage({
 }: PageProps<"/app/new">) {
   const params = await searchParams;
   const example = findExample(params.example);
+  // Carried over from the home page's prompt bar through sign-up.
+  const typed =
+    typeof params.prompt === "string" ? params.prompt.slice(0, MAX_PROMPT) : "";
   const [projects, usage] = await Promise.all([listProjects(), getUsage()]);
   const project = projects.find((p) => p.id === params.project);
 
@@ -23,9 +27,10 @@ export default async function NewComponentPage({
       />
       <Generator
         initialPrompt={
-          example
+          typed ||
+          (example
             ? `A ${example.title.toLowerCase()}: ${example.description}`
-            : ""
+            : "")
         }
         initialProjectId={project?.id ?? ""}
         projects={projects.map(({ id, name }) => ({ id, name }))}

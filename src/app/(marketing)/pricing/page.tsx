@@ -1,9 +1,5 @@
 import { PlanGrid } from "@/components/marketing/plan-grid";
-import {
-  Points,
-  Section,
-  SectionHeading,
-} from "@/components/marketing/section";
+import { Points, Section, PageIntro } from "@/components/marketing/section";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata = pageMetadata(
@@ -15,19 +11,16 @@ export const metadata = pageMetadata(
 export default function PricingPage() {
   return (
     <>
-      <Section desk>
-        <SectionHeading
-          as="h1"
-          title="Pricing"
-          description="Planned launch plans. Only the Free plan is available today; paid plans and some listed features are not yet, and prices and limits may change."
-        />
+      <PageIntro
+        title="Pricing"
+        description="Planned launch plans. Only the Free plan is available today; paid plans and some listed features are not yet, and prices and limits may change."
+      />
+      <Section>
         <h2 className="sr-only">Plans</h2>
         <PlanGrid detailed />
       </Section>
-      <Section>
-        <SectionHeading title="Two ways to use AI" />
+      <Section tone="desk" title="Two ways to use AI">
         <Points
-          columns={2}
           items={[
             {
               title: "Managed AI allowance",
@@ -35,7 +28,7 @@ export default function PricingPage() {
             },
             {
               title: "Bring your own key",
-              text: "Available on every plan. You pay your provider directly and use no managed credits. Codo's own resource limits still apply.",
+              text: "In development, for every plan. You will pay your provider directly and use no managed credits. Codo's own resource limits will still apply.",
             },
           ]}
         />

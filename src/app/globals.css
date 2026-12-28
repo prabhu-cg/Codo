@@ -234,3 +234,78 @@ select {
 .dark select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a8a399' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
+
+/*
+ * Marketing bands. Each re-points the colour tokens for everything inside it,
+ * so components need no per-band classes. Charcoal and amber stay the same in
+ * light and dark.
+ */
+@layer components {
+  .band-ink,
+  .code-pane {
+    --background: #2a282a;
+    --foreground: #faf8f2;
+    --card: #353335;
+    --card-foreground: #faf8f2;
+    --muted-foreground: #c9c5bd;
+    --border: #4d4a4d;
+    --primary-text: #f0c94a;
+    --ring: #e8b923;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .band-ink :is(h2, h3) {
+    color: var(--foreground);
+  }
+  .band-amber {
+    --foreground: #2a282a;
+    --muted-foreground: #353335;
+    --border: #35333540;
+    --ring: #2a282a;
+    background: #e8b923;
+    color: #2a282a;
+  }
+  .band-amber :is(h2, h3) {
+    color: #2a282a;
+  }
+  /* Keeps white text readable over any part of the sign-in photograph. */
+  .photo-scrim {
+    background: rgb(42 40 42 / 0.68);
+  }
+}
+
+::selection {
+  background: #e8b923;
+  color: #2a282a;
+}
+
+/* The one authored motion on the home page: a result arriving on the bench. */
+@media (prefers-reduced-motion: no-preference) {
+  .bench-arrive {
+    animation: bench-arrive 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes bench-arrive {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(12px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+}
+
+/*
+ * Unlayered, to beat the heading rule above: white headings on the sign-in
+ * photograph, and generated components shown with their own type, not ours.
+ */
+.photo-scrim .font-display {
+  color: #fff;
+}
+.bench-preview :is(h1, h2, h3, h4) {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: inherit;
+}

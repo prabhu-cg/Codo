@@ -57,7 +57,7 @@ export function MarketingHeader() {
           >
             Log in
           </LinkButton>
-          <LinkButton href="/signup" prefetch={false}>
+          <LinkButton href="/signup" variant="outline" prefetch={false}>
             <span>
               Start <span className="hidden sm:inline">building </span>free
             </span>
