@@ -8,7 +8,6 @@ const PAGES = [
   "/pricing",
   "/examples",
   "/about",
-  "/contact",
   "/privacy",
   "/terms",
 ];
@@ -96,22 +95,20 @@ test("the bench and the contact form work", async ({ page }) => {
   await page.getByLabel("Describe a component").fill("A small blue button");
   await page.getByRole("button", { name: "Generate free" }).click();
   await expect(page).toHaveURL(/\/signup\?next=%2Fapp%2Fnew%3Fprompt%3D/);
+  // The old address still works, and opens the drawer over the home page.
   await page.goto("/contact");
+  await expect(page).toHaveURL(/\/#contact$/);
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Enter your name")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/#contact/);
+  await page.getByRole("link", { name: "Contact", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Contact" })).toBeVisible();
 });
 
-test("prices follow the visitor's country", async ({ browser }) => {
-  for (const [country, price] of [
-    ["IN", "₹999"],
-    ["GB", "£10"],
-  ]) {
-    const context = await browser.newContext({
-      extraHTTPHeaders: { "x-vercel-ip-country": country },
-    });
-    const page = await context.newPage();
-    await page.goto("/pricing");
-    await expect(page.getByRole("main").getByText(price)).toBeVisible();
-    await context.close();
-  }
+test("prices are in pounds", async ({ page }) => {
+  await page.goto("/pricing");
+  await expect(page.getByRole("main").getByText("£10")).toBeVisible();
+  await expect(page.getByRole("main")).not.toContainText("₹");
 });

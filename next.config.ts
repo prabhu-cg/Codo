@@ -35,6 +35,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/app/components/\\[id\\]": ["./src/generated/type-bundle.json"],
   },
+  // Contact is a drawer now; old links open it on the home page.
+  async redirects() {
+    return [{ source: "/contact", destination: "/#contact", permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

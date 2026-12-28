@@ -10,12 +10,10 @@ import {
   KeyRound,
   LayoutDashboard,
   Menu,
-  Plus,
   Settings,
   Users,
 } from "lucide-react";
 import { CodoLogo } from "@/components/branding/codo-logo";
-import { LinkButton } from "@/components/link-button";
 import { ThemeMenu } from "@/components/theme-menu";
 import { Button } from "@/components/ui/button";
 import {
@@ -109,12 +107,6 @@ export function AppShell({
             </SheetContent>
           </Sheet>
           <div className="ml-auto flex items-center gap-1.5">
-            <LinkButton href="/app/new">
-              <Plus aria-hidden="true" />
-              <span>
-                New<span className="hidden sm:inline"> component</span>
-              </span>
-            </LinkButton>
             <ThemeMenu />
             <DropdownMenu>
               <DropdownMenuTrigger

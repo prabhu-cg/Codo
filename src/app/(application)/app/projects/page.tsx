@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageContainer, PageHeader } from "@/components/layout/page-shell";
 import { LinkButton } from "@/components/link-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  NewProjectButton,
-  ProjectMenu,
-} from "@/features/projects/project-controls";
+import { ProjectCard } from "@/features/projects/project-card";
+import { NewProjectButton } from "@/features/projects/project-controls";
 import { listProjects } from "@/features/projects/queries";
-import { PROJECT_SORTS, projectListSchema } from "@/features/projects/schema";
+import { projectListSchema } from "@/features/projects/schema";
+import { SortSelect } from "@/features/projects/sort-select";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Projects" };
 
@@ -20,6 +21,7 @@ export default async function ProjectsPage({
   const filters = projectListSchema.parse(await searchParams);
   const projects = await listProjects(filters);
   const archived = filters.view === "archived";
+  const now = new Date();
 
   return (
     <PageContainer>
@@ -31,38 +33,37 @@ export default async function ProjectsPage({
           className="flex flex-1 flex-wrap gap-2"
           key={`${filters.q}|${filters.sort}|${filters.view}`}
         >
-          <Input
-            type="search"
-            name="q"
-            defaultValue={filters.q}
-            aria-label="Search projects"
-            placeholder="Search projects"
-            className="w-full sm:max-w-xs"
-          />
-          <select
-            name="sort"
-            defaultValue={filters.sort}
-            aria-label="Sort by"
-            className="border-input bg-card h-10 rounded-lg border text-sm"
-          >
-            {Object.entries(PROJECT_SORTS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <div className="relative w-full sm:max-w-xs">
+            <Search
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              name="q"
+              defaultValue={filters.q}
+              aria-label="Search projects"
+              placeholder="Search projects"
+              className="pl-9"
+            />
+          </div>
+          <SortSelect value={filters.sort} />
           <input type="hidden" name="view" value={filters.view} />
-          <Button type="submit" variant="outline">
-            Apply
-          </Button>
+          {/* Enter searches; this is for browsers without JavaScript. */}
+          <noscript>
+            <Button type="submit" variant="outline">
+              Apply
+            </Button>
+          </noscript>
         </form>
-        <div className="flex gap-1">
+        <div className="bg-secondary flex gap-1 rounded-full p-1">
           {(["active", "archived"] as const).map((view) => (
             <LinkButton
               key={view}
               href={`/app/projects?view=${view}`}
               size="sm"
-              variant={filters.view === view ? "secondary" : "ghost"}
+              variant="ghost"
+              className={cn(filters.view === view && "bg-card border-primary")}
               aria-current={filters.view === view ? "page" : undefined}
             >
               {view === "active" ? "Active" : "Archived"}
@@ -71,21 +72,9 @@ export default async function ProjectsPage({
         </div>
       </div>
       {projects.length ? (
-        <ul className="bg-card rounded-card divide-y border">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {projects.map((project) => (
-            <li key={project.id} className="flex items-center gap-3 px-4 py-2">
-              <Link
-                href={`/app/projects/${project.id}`}
-                className="text-foreground hover:text-primary-text min-w-0 flex-1 truncate py-1 text-sm font-semibold"
-              >
-                {project.name}
-              </Link>
-              <ProjectMenu
-                id={project.id}
-                name={project.name}
-                archived={!!project.archivedAt}
-              />
-            </li>
+            <ProjectCard key={project.id} project={project} now={now} />
           ))}
         </ul>
       ) : (
@@ -96,6 +85,11 @@ export default async function ProjectsPage({
               : archived
                 ? "Nothing archived"
                 : "No projects yet"
+          }
+          description={
+            filters.q || archived
+              ? undefined
+              : "Projects group the components you make."
           }
           action={
             filters.q ? (

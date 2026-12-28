@@ -31,7 +31,7 @@ export default function AboutPage() {
           Early development. You can generate React components today; preview,
           editing and billing are still being built.{" "}
           <Link href="/features">See feature status</Link> or{" "}
-          <Link href="/contact">get in touch</Link>.
+          <a href="#contact">get in touch</a>.
         </p>
       </section>
     </LegalPage>

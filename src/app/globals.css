@@ -167,6 +167,56 @@
   --destructive-soft: #2e1513;
 }
 
+/* Project icon colours: the user's choice, so apart from the status colours. */
+[data-project-color="amber"] {
+  --project-soft: #faf4df;
+  --project-ink: #826400;
+}
+.dark [data-project-color="amber"] {
+  --project-soft: #2a2410;
+  --project-ink: #f0c94a;
+}
+[data-project-color="green"] {
+  --project-soft: #e6f4ec;
+  --project-ink: #146c43;
+}
+.dark [data-project-color="green"] {
+  --project-soft: #10281c;
+  --project-ink: #7ee2ab;
+}
+[data-project-color="blue"] {
+  --project-soft: #ebf3fb;
+  --project-ink: #1f5f9e;
+}
+.dark [data-project-color="blue"] {
+  --project-soft: #10202e;
+  --project-ink: #8cc2f5;
+}
+[data-project-color="violet"] {
+  --project-soft: #f1ecfa;
+  --project-ink: #5b3fa8;
+}
+.dark [data-project-color="violet"] {
+  --project-soft: #221a33;
+  --project-ink: #c3aef5;
+}
+[data-project-color="rose"] {
+  --project-soft: #fcebf1;
+  --project-ink: #a12a5e;
+}
+.dark [data-project-color="rose"] {
+  --project-soft: #311522;
+  --project-ink: #f5a3c2;
+}
+[data-project-color="slate"] {
+  --project-soft: #eef0f2;
+  --project-ink: #4a5560;
+}
+.dark [data-project-color="slate"] {
+  --project-soft: #23272b;
+  --project-ink: #b9c2cc;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

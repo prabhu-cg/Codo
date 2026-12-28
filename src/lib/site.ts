@@ -11,7 +11,6 @@ export const PUBLIC_ROUTES = [
   "/",
   ...MARKETING_NAV.map((item) => item.href),
   "/about",
-  "/contact",
   "/privacy",
   "/terms",
 ];

@@ -119,7 +119,10 @@ test("connect, use, fail and disconnect an own key", async ({ page }) => {
     })
     .eq("userId", alice.id);
 
+  await page.getByLabel("Project name").fill("Badges");
+  await page.getByRole("button", { name: "Create project" }).click();
   await page.getByLabel("Describe your component").fill("A status badge");
+  await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Generate", exact: true }).click();
   await expect(
     page.getByText("Your provider rejected your API key."),

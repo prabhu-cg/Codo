@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/features/auth/queries";
 import { type ActionResult, invalid } from "@/lib/action-result";
 import { db } from "@/server/db";
-import { copyName, projectId, projectName } from "./schema";
+import { copyName, projectId, projectInput } from "./schema";
 
 const NOT_FOUND: ActionResult = { success: false, error: "Project not found" };
 
@@ -21,26 +21,32 @@ function done(count = 1): ActionResult {
   return { success: true };
 }
 
-export async function createProject(name: string): Promise<ActionResult> {
+export async function createProject(
+  name: string,
+  description = "",
+  color = "amber",
+): Promise<ActionResult & { id?: string }> {
   const user = await requireUser();
-  const parsed = projectName.safeParse(name);
+  const parsed = projectInput.safeParse({ name, description, color });
   if (!parsed.success) return invalid(parsed.error);
-  await db.project.create({ data: { ownerId: user.id, name: parsed.data } });
-  return done();
+  const { id } = await db.project.create({
+    data: { ownerId: user.id, ...parsed.data },
+  });
+  done();
+  return { success: true, id };
 }
 
-export async function renameProject(
+export async function updateProject(
   id: string,
   name: string,
+  description: string,
+  color: string,
 ): Promise<ActionResult> {
   const where = await owned(id);
-  const parsed = projectName.safeParse(name);
+  const parsed = projectInput.safeParse({ name, description, color });
   if (!parsed.success) return invalid(parsed.error);
   if (!where) return NOT_FOUND;
-  const { count } = await db.project.updateMany({
-    where,
-    data: { name: parsed.data },
-  });
+  const { count } = await db.project.updateMany({ where, data: parsed.data });
   return done(count);
 }
 
@@ -49,7 +55,12 @@ export async function duplicateProject(id: string): Promise<ActionResult> {
   const source = where && (await db.project.findFirst({ where }));
   if (!source) return NOT_FOUND;
   await db.project.create({
-    data: { ownerId: source.ownerId, name: copyName(source.name) },
+    data: {
+      ownerId: source.ownerId,
+      name: copyName(source.name),
+      description: source.description,
+      color: source.color,
+    },
   });
   return done();
 }

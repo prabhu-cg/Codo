@@ -37,8 +37,11 @@ test("sign in, onboard, manage projects, stay isolated, sign out", async ({
   await page.goto("/app/new?example=tabs");
   await expect(page).toHaveURL(/\/login\?next=/);
   await logIn(page, alice);
-  await expect(page).toHaveURL(/\/app\/new\?example=tabs/);
-  await expect(page.getByText("Content tabs")).toBeVisible();
+  // With no project yet, the wizard asks for one before anything else.
+  await expect(page).toHaveURL(/\/app\/components\?new=1&example=tabs/);
+  await expect(
+    page.getByRole("dialog").getByLabel("Project name"),
+  ).toBeVisible();
 
   // First dashboard visit offers onboarding; optional answers can be left.
   await page.goto("/app/dashboard");
@@ -52,9 +55,15 @@ test("sign in, onboard, manage projects, stay isolated, sign out", async ({
   ).toBeVisible();
   await accessible(page);
 
+  // New component stays unavailable until there is a project.
+  await expect(
+    page.getByRole("button", { name: "New component" }),
+  ).toBeDisabled();
+
   await page.goto("/app/projects");
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Project name").fill("Design kit");
+  await page.getByLabel("Description (optional)").fill("Shared pieces");
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByRole("link", { name: "Design kit" })).toBeVisible();
 
@@ -65,9 +74,11 @@ test("sign in, onboard, manage projects, stay isolated, sign out", async ({
     await page.getByRole("menuitem", { name: item }).click();
   };
 
-  await choose("Design kit", "Rename");
+  await expect(page.getByText("Shared pieces")).toBeVisible();
+
+  await choose("Design kit", "Edit");
   await page.getByLabel("Project name").fill("Billing kit");
-  await page.getByRole("button", { name: "Save name" }).click();
+  await page.getByRole("button", { name: "Save project" }).click();
   await expect(page.getByRole("link", { name: "Billing kit" })).toBeVisible();
 
   await choose("Billing kit", "Duplicate");
@@ -76,7 +87,7 @@ test("sign in, onboard, manage projects, stay isolated, sign out", async ({
   ).toBeVisible();
 
   await page.getByRole("searchbox").fill("copy");
-  await page.getByRole("button", { name: "Apply" }).click();
+  await page.getByRole("searchbox").press("Enter");
   await expect(page).toHaveURL(/q=copy/);
   await expect(menu("Billing kit")).toHaveCount(0);
 
@@ -94,6 +105,8 @@ test("sign in, onboard, manage projects, stay isolated, sign out", async ({
   await expect(
     page.getByRole("heading", { name: "Billing kit" }),
   ).toBeVisible();
+  // The list has a heading with the same name, so wait for the address too.
+  await expect(page).toHaveURL(/\/app\/projects\/[0-9a-f-]{36}$/);
   const projectUrl = page.url();
 
   // Another account cannot see it, by list or by address.

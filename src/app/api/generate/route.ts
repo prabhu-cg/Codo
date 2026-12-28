@@ -36,13 +36,11 @@ export async function POST(request: NextRequest) {
     if (!resolveStack(selection))
       throw new GenerationError("unsupported_stack");
     const gateway = await openGateway(user.id);
-    if (projectId) {
-      const project = await db.project.findFirst({
-        where: { id: projectId, ownerId: user.id },
-        select: { id: true },
-      });
-      if (!project) throw new GenerationError("internal", "Project not found.");
-    }
+    const project = await db.project.findFirst({
+      where: { id: projectId, ownerId: user.id, archivedAt: null },
+      select: { id: true },
+    });
+    if (!project) throw new GenerationError("internal", "Project not found.");
     await checkUserRate(user.id);
 
     const { generation, repeated } = await reserveGeneration({

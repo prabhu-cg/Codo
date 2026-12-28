@@ -49,7 +49,7 @@ const body = {
   language: "ts",
   css: "tailwind",
   library: "none",
-  projectId: null as string | null,
+  projectId: "0b6f7d1e-3c5a-4f0e-9a44-1d2b6f0c9a12",
   requestId: "0b6f7d1e-3c5a-4f0e-9a44-1d2b6f0c9a11",
 };
 
@@ -73,6 +73,7 @@ async function post(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.findProject.mockResolvedValue({ id: body.projectId });
   mocks.getUser.mockResolvedValue({ id: "user-1" });
   mocks.reserve.mockResolvedValue({
     generation: { id: "gen-1", status: "PENDING" },
@@ -106,6 +107,7 @@ describe("POST /api/generate", () => {
     expect((await post({}, "https://evil.test")).status).toBe(403);
     expect((await post({}, "null")).status).toBe(403);
     expect((await post({ requestId: "1" })).status).toBe(400);
+    expect((await post({ projectId: "" })).status).toBe(400);
     mocks.getUser.mockResolvedValue(null);
     expect((await post()).status).toBe(401);
     expect(mocks.generate).not.toHaveBeenCalled();
@@ -117,10 +119,7 @@ describe("POST /api/generate", () => {
     expect((await post({ library: "chakra" })).last.code).toBe(
       "unsupported_stack",
     );
-    expect(
-      (await post({ projectId: "0b6f7d1e-3c5a-4f0e-9a44-1d2b6f0c9a12" })).last
-        .message,
-    ).toContain("Project not found");
+    expect((await post()).last.message).toContain("Project not found");
     expect(mocks.findProject).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ ownerId: "user-1" }),

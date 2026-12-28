@@ -101,7 +101,7 @@ function PricingToggle() {
         onChange={setPeriod}
       />
       <p className="text-foreground text-2xl font-semibold tabular-nums">
-        {period === "Monthly" ? "₹499/month" : "₹4,990/year"}
+        {period === "Monthly" ? "£5/month" : "£50/year"}
       </p>
     </div>
   );

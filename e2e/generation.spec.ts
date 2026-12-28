@@ -41,7 +41,10 @@ test("shows progress errors, and keeps saved components private", async ({
       body: `${JSON.stringify({ type: "error", code: "rate_limited", message: "The AI service is busy." })}\n`,
     }),
   );
+  await page.getByLabel("Project name").fill("Buttons");
+  await page.getByRole("button", { name: "Create project" }).click();
   await page.getByLabel("Describe your component").fill("A small blue button");
+  await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Generate" }).click();
   await expect(page.getByRole("alert").first()).toContainText("busy");
   await expect(page.getByRole("button", { name: "Generate" })).toBeEnabled();

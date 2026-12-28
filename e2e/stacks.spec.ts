@@ -23,7 +23,10 @@ async function logIn(page: Page, next: string) {
 
 test("incompatible stacks are explained and blocked", async ({ page }) => {
   await logIn(page, "/app/new");
+  await page.getByLabel("Project name").fill("Stacks");
+  await page.getByRole("button", { name: "Create project" }).click();
   await page.getByLabel("Describe your component").fill("A pricing card");
+  await page.getByRole("button", { name: "Next" }).click();
   const generate = page.getByRole("button", { name: "Generate" });
   await expect(generate).toBeEnabled();
 

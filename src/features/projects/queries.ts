@@ -29,6 +29,14 @@ export async function listProjects({
       ...(q && { name: { contains: q, mode: "insensitive" } }),
     },
     orderBy: ORDER[sort],
+    include: {
+      _count: { select: { components: true } },
+      components: {
+        orderBy: { updatedAt: "desc" },
+        select: { id: true, name: true },
+        take: 3,
+      },
+    },
     take,
   });
 }

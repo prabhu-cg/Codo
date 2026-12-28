@@ -1,11 +1,8 @@
-import { headers } from "next/headers";
 import { LinkButton } from "@/components/link-button";
-import { currencyFor, formatPrice, PLANS } from "@/lib/plans";
+import { formatPrice, PLANS } from "@/lib/plans";
 
-export async function PlanGrid({ detailed = false }: { detailed?: boolean }) {
+export function PlanGrid({ detailed = false }: { detailed?: boolean }) {
   // Vercel sets this from the visitor's IP address. The address is not stored.
-  const country = (await headers()).get("x-vercel-ip-country");
-  const currency = currencyFor(country);
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {PLANS.map((plan) => (
@@ -15,7 +12,7 @@ export async function PlanGrid({ detailed = false }: { detailed?: boolean }) {
         >
           <h3 className="text-foreground font-semibold">{plan.name}</h3>
           <p className="text-foreground mt-2 text-3xl font-semibold tabular-nums">
-            {formatPrice(plan.price[currency], currency)}
+            {formatPrice(plan.price)}
             <span className="text-muted-foreground text-sm font-normal">
               /month
             </span>

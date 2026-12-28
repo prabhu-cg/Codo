@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { LegalPage } from "@/components/marketing/legal-page";
 import { pageMetadata } from "@/lib/site";
 
@@ -37,7 +36,7 @@ export default function TermsPage() {
         <p>
           Your content stays yours. We may suspend accounts that break these
           terms. You can ask us to delete your account through the{" "}
-          <Link href="/contact">contact page</Link>.
+          <a href="#contact">contact form</a>.
         </p>
       </section>
     </LegalPage>

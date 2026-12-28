@@ -6,7 +6,7 @@ export const generateRequestSchema = z.strictObject({
   language: z.enum(["ts", "js"]),
   css: z.string().max(20),
   library: z.string().max(20),
-  projectId: z.uuid().nullable(),
+  projectId: z.uuid(),
   requestId: z.uuid(),
 });
 export type GenerateRequest = z.infer<typeof generateRequestSchema>;

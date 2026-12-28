@@ -9,13 +9,21 @@ export async function getUsage() {
   return { used: await countUsage(user.id), limit: monthlyLimit() };
 }
 
-export async function listComponents(projectId?: string) {
+export async function listComponents(projectId?: string, take = 100) {
   const user = await requireUser();
   await adoptGenerations(user.id);
   return db.component.findMany({
     where: { userId: user.id, ...(projectId && { projectId }) },
     orderBy: { updatedAt: "desc" },
-    select: { id: true, name: true, language: true, createdAt: true },
-    take: 100,
+    select: {
+      id: true,
+      name: true,
+      language: true,
+      css: true,
+      library: true,
+      updatedAt: true,
+      project: { select: { name: true } },
+    },
+    take,
   });
 }

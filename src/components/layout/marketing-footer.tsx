@@ -15,7 +15,7 @@ const COLUMNS = [
     title: "Company",
     links: [
       ["/about", "About"],
-      ["/contact", "Contact"],
+      ["#contact", "Contact"],
     ],
   },
   {
@@ -26,6 +26,8 @@ const COLUMNS = [
     ],
   },
 ];
+
+const link = "text-muted-foreground hover:text-foreground";
 
 export function MarketingFooter() {
   return (
@@ -45,12 +47,16 @@ export function MarketingFooter() {
             <ul className="mt-3 space-y-2 text-sm">
               {column.links.map(([href, label]) => (
                 <li key={href}>
-                  <Link
-                    href={href}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    {label}
-                  </Link>
+                  {href.startsWith("#") ? (
+                    // A drawer, not a page; see ContactDrawer.
+                    <a href={href} className={link}>
+                      {label}
+                    </a>
+                  ) : (
+                    <Link href={href} className={link}>
+                      {label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

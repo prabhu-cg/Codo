@@ -2,10 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { MoreHorizontal, Plus } from "lucide-react";
+import { EllipsisVertical, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Drawer } from "@/components/drawer";
-import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,31 +20,39 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import type { ActionResult } from "@/lib/action-result";
 import {
   createProject,
   deleteProject,
   duplicateProject,
-  renameProject,
   setProjectArchived,
+  updateProject,
 } from "./actions";
+import { ProjectFields } from "./project-fields";
 
-/** A drawer with one field: used to create and to rename. */
-function NameDrawer({
+/** Used to create a project and to edit one. */
+function ProjectDrawer({
   open,
   onClose,
   title,
-  initial = "",
+  name,
+  description,
+  color,
   submitLabel,
   save,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
-  initial?: string;
+  name?: string;
+  description?: string;
+  color?: string;
   submitLabel: string;
-  save: (name: string) => Promise<ActionResult>;
+  save: (
+    name: string,
+    description: string,
+    color: string,
+  ) => Promise<ActionResult>;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -56,26 +63,23 @@ function NameDrawer({
         className="space-y-4"
         action={(data) =>
           start(async () => {
-            const result = await save(String(data.get("name") ?? ""));
+            const result = await save(
+              String(data.get("name") ?? ""),
+              String(data.get("description") ?? ""),
+              String(data.get("color") ?? "amber"),
+            );
             if (!result.success) return setError(result.error);
             setError(null);
             onClose();
           })
         }
       >
-        <FormField
-          label="Project name"
-          htmlFor="project-name"
+        <ProjectFields
+          name={name}
+          description={description}
+          color={color}
           error={error ?? undefined}
-        >
-          <Input
-            id="project-name"
-            name="name"
-            defaultValue={initial}
-            maxLength={80}
-            required
-          />
-        </FormField>
+        />
         <Button type="submit" disabled={pending}>
           {submitLabel}
         </Button>
@@ -84,15 +88,19 @@ function NameDrawer({
   );
 }
 
-export function NewProjectButton() {
+export function NewProjectButton({
+  variant = "default",
+}: {
+  variant?: "default" | "outline";
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
+      <Button variant={variant} onClick={() => setOpen(true)}>
         <Plus aria-hidden="true" />
         New project
       </Button>
-      <NameDrawer
+      <ProjectDrawer
         open={open}
         onClose={() => setOpen(false)}
         title="New project"
@@ -106,16 +114,20 @@ export function NewProjectButton() {
 export function ProjectMenu({
   id,
   name,
+  description,
+  color,
   archived,
   onDetailPage = false,
 }: {
   id: string;
   name: string;
+  description: string;
+  color: string;
   archived: boolean;
   onDetailPage?: boolean;
 }) {
   const router = useRouter();
-  const [renaming, setRenaming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [pending, start] = useTransition();
 
@@ -143,7 +155,7 @@ export function ProjectMenu({
           aria-label={`Actions for ${name}`}
           disabled={pending}
         >
-          <MoreHorizontal aria-hidden="true" />
+          <EllipsisVertical aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
           {onDetailPage ? null : (
@@ -153,8 +165,8 @@ export function ProjectMenu({
               Open
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onClick={() => setRenaming(true)}>
-            Rename
+          <DropdownMenuItem onClick={() => setEditing(true)}>
+            Edit
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() =>
@@ -181,13 +193,15 @@ export function ProjectMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <NameDrawer
-        open={renaming}
-        onClose={() => setRenaming(false)}
-        title="Rename project"
-        initial={name}
-        submitLabel="Save name"
-        save={(next) => renameProject(id, next)}
+      <ProjectDrawer
+        open={editing}
+        onClose={() => setEditing(false)}
+        title="Edit project"
+        name={name}
+        description={description}
+        color={color}
+        submitLabel="Save project"
+        save={(next, about, shade) => updateProject(id, next, about, shade)}
       />
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent>

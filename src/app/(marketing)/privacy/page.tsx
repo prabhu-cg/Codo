@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { LegalPage } from "@/components/marketing/legal-page";
 import { pageMetadata } from "@/lib/site";
 
@@ -19,10 +18,6 @@ export default function PrivacyPage() {
             Google, the basic profile Google shares.
           </li>
           <li>Optional onboarding answers, and the projects you create.</li>
-          <li>
-            Your country, worked out from your IP address, to show prices in
-            rupees or pounds. We do not store it.
-          </li>
           <li>
             Generation: your prompts and the components generated from them, and
             for each attempt the provider, model, token counts, estimated cost,
@@ -61,7 +56,7 @@ export default function PrivacyPage() {
         <h2>Your choices</h2>
         <p>
           To get a copy of your data or delete your account,{" "}
-          <Link href="/contact">contact us</Link>.
+          <a href="#contact">contact us</a>.
         </p>
       </section>
     </LegalPage>

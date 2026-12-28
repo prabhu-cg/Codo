@@ -56,6 +56,8 @@ model Project {
   ownerId     String       @db.Uuid
   owner       Profile      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name        String
+  description String?
+  color       String       @default("amber")
   archivedAt  DateTime?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
