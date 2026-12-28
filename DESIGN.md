@@ -49,7 +49,7 @@ Specified here, built in later phases (see `docs/phase-plan.md`). Codo does not 
 
 ## Brand
 
-The mark is a geometric C made of two modular halves with a third block in its mouth (draft, awaiting approval).
+The mark is the owner's artwork: an amber cube (`#D4A615`) between two braces (`public/brand/codo-mark.svg`). Braces are black on light grounds and follow the text colour on dark.
 
 | Asset                           | File                                                        |
 | ------------------------------- | ----------------------------------------------------------- |

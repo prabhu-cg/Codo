@@ -1,7 +1,15 @@
-import { MARK_BLOCK, MARK_PATHS } from "@/components/branding/mark-paths";
+import {
+  BRACE_PATHS,
+  CUBE_PATHS,
+  MARK_AMBER,
+  MARK_VIEWBOX,
+} from "@/components/branding/mark-paths";
 import { cn } from "@/lib/utils";
 
-/** `mono` draws the mark in the current text colour instead of butter amber. */
+/**
+ * Amber cube between braces. The braces are black on light and follow the text
+ * colour on dark. `mono` draws the whole mark in the current text colour.
+ */
 export function CodoMark({
   mono = false,
   className,
@@ -11,24 +19,20 @@ export function CodoMark({
 }) {
   return (
     <svg
-      viewBox="0 0 48 48"
-      className={cn(
-        "size-7",
-        mono ? "fill-current" : "fill-primary",
-        className,
-      )}
+      viewBox={MARK_VIEWBOX}
+      className={cn("h-6 w-auto shrink-0", className)}
       aria-hidden="true"
     >
-      {MARK_PATHS.map((d) => (
-        <path key={d} d={d} />
-      ))}
-      <rect
-        x={MARK_BLOCK.x}
-        y={MARK_BLOCK.y}
-        width={MARK_BLOCK.size}
-        height={MARK_BLOCK.size}
-        rx={MARK_BLOCK.radius}
-      />
+      <g fill={mono ? "currentColor" : MARK_AMBER}>
+        {CUBE_PATHS.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+      <g className={mono ? "fill-current" : "dark:fill-foreground fill-black"}>
+        {BRACE_PATHS.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
     </svg>
   );
 }
