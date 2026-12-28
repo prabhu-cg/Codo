@@ -56,5 +56,6 @@ src/test/.generated*
 .impeccable/config.local.json
 
 # Built by `pnpm assets`
-/public/preview/runtime.js
+/public/preview/
 /public/monaco/
+/src/generated/type-bundle.json

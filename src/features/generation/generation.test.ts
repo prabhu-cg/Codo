@@ -184,7 +184,7 @@ describe("generation", () => {
     await expect(
       generateComponent({
         prompt: PROMPT,
-        selection: { ...TS, css: "bootstrap" },
+        selection: { ...TS, css: "bootstrap", library: "mui" },
         provider: fake,
       }),
     ).rejects.toMatchObject({ code: "unsupported_stack" });

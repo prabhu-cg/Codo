@@ -18,7 +18,7 @@ One Next.js application and one Postgres database: a modular monolith holding th
 - **Compatibility registry:** versioned data and pure functions decide what combinations are allowed. AI never decides this.
 - **AI gateway:** server-only, one provider interface. The generator does not know whether a call uses a managed key or the user's own.
 - **Entitlements:** one service, backed by database plan rows and a usage ledger.
-- **Preview:** generated code is untrusted. It runs in a sandboxed iframe without `allow-same-origin`, under its own restrictive CSP, with no access to Codo's cookies, storage or APIs. The frame is `public/preview/frame.html`; its policy is in `next.config.ts`. An opaque origin is enough, so no second domain is needed.
+- **Preview:** generated code is untrusted. It runs in a sandboxed iframe without `allow-same-origin`, under its own restrictive CSP, with no access to Codo's cookies, storage or APIs. There is one frame per supported stack in `public/preview/`, built by `pnpm assets`; their shared policy is in `next.config.ts`. An opaque origin is enough, so no second domain is needed.
 
 ## Errors and logging
 
@@ -45,7 +45,7 @@ Prompt → `parsePrompt` → AI interpretation and specification → Zod schema 
 - **AI returns a specification, never code.** Adapters compile it deterministically, so output is repeatable and AI text cannot become executable code. The limit: only what the specification can express is buildable. Anything else is reported as unsupported.
 - **Specification** (`spec.ts`) is versioned. Elements are a flat list linked by `parent`. Changing its shape incompatibly means a new `SPEC_VERSION`.
 - **Providers** implement `AIProvider` (`src/server/ai/`). Vendor formats and errors stay inside the provider file.
-- **Adapters** (`adapters/`): `registry.ts` decides which stacks exist. Today: React (TypeScript or JavaScript), Tailwind CSS, no component library.
+- **Adapters** (`adapters/`): one each for the framework, CSS framework, component library and language. `registry.ts` maps ids to them; what may be combined is decided by the compatibility registry.
 - **Build check** at request time parses the output and allows only declared imports. Type-checking, rendering and interaction of adapter output run in the tests. Generated code is never executed by the server; it runs only in the preview frame.
 - **Usage** (refinements count too): `generations` rows are reserved under a per-user database lock before the AI is called. Successful ones count against the monthly allowance. Per-user per-minute and total daily limits protect the provider account.
 
@@ -54,7 +54,15 @@ Prompt → `parsePrompt` → AI interpretation and specification → Zod schema 
 Code in `src/features/workbench/`, the frame's script in `src/preview-runtime/`. `pnpm assets` (part of `dev` and `build`) bundles that script and copies Monaco into `public/`, so nothing loads from a CDN.
 
 - **Preview**: the workbench posts code and prop values to the frame; the frame compiles with Sucrase, renders with its own React and Tailwind, and reports back. Messages from it are validated and only shown as text.
-- **States**: hover, focus and active add the important form of the matching classes; loading, error, success, selected and empty use the props, variants and state the component declares.
+- **States**: hover, focus and active rewrite the loaded style rules so they also match an attribute; loading, error, success, selected and empty use the props, variants and state the component declares.
 - **Versions** are immutable. A component points at its current one; unsaved edits autosave to `draft`. Restore and accepting a refinement move the pointer after saving any draft. A `revision` counter stops a stale tab overwriting.
 - **Refinement** (`POST /api/refine`): the AI returns changes to the specification (`patch.ts`), which the application applies, validates and compiles. It adds a version without making it current. Hand edits are not merged into it.
 - **Older generations** become components the first time their owner lists or opens them.
+
+## Stacks and export
+
+- **Compatibility registry** (`src/features/compatibility/registry.ts`): data and pure functions, used by the configuration screen and checked again on the server. Every CSS framework and library pairing has a verdict; a supported one must pass `stacks.test.ts` (type-check, render, bundle, both languages).
+- **Styling ownership**: with a CSS framework and a component library together, the framework owns layout (`adapters/layout.ts`) and the library owns the rest. Tailwind with Material UI puts Material UI in a CSS layer below Tailwind's utilities.
+- **Adding a choice**: an adapter, a registry entry, its modules in a preview entry (`src/preview-runtime/entries/`) and type bundle (`types-bundle.mjs`), and the tests. Without all of these it stays unsupported. `integrations.ts` describes future custom integrations as data only; nothing installs or runs from it.
+- **Export** (`src/features/export/`): builds the package from the specification, the registry and the code as it stands; the browser zips it. Exports cost no allowance.
+- **Quality checks** (`src/features/validation/`): the server parses, checks imports and type-checks against a bundle of declarations (`src/generated/type-bundle.json`) without running the code; the preview frame renders it, runs axe in both themes and measures overflow at 390px. "Production-ready" is shown only when all seven pass for the code on screen. The browser half is the user's own report about their own code; nothing on the server trusts it.

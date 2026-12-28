@@ -66,6 +66,7 @@ export async function createFromGeneration(
     spec: ComponentSpec;
     files: GeneratedFile[];
     requirements: string[];
+    stack?: { css: string; library: string };
   },
 ): Promise<void> {
   const { id, userId, projectId, prompt, language, createdAt } = generation;
@@ -78,6 +79,7 @@ export async function createFromGeneration(
       language,
       createdAt,
       name: output.spec.name,
+      ...output.stack,
     },
   });
   await addVersion(tx, id, {
@@ -158,6 +160,8 @@ export async function readState(
     id,
     name: component.name,
     language: component.language === "js" ? "js" : "ts",
+    css: component.css,
+    library: component.library,
     prompt: component.prompt,
     project: component.project,
     currentNumber: component.currentNumber,

@@ -82,7 +82,10 @@ export async function POST(request: NextRequest) {
           ...output.usage,
         },
       });
-      await createFromGeneration(tx, generation, output);
+      await createFromGeneration(tx, generation, {
+        ...output,
+        stack: { css: selection.css, library: selection.library },
+      });
     });
     send({ type: "done", id: generation.id });
   });

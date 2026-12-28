@@ -15,7 +15,7 @@ const eslintConfig = defineConfig([
     // Generated Prisma client — not hand-written, not linted.
     "src/generated/**",
     "public/monaco/**",
-    "public/preview/runtime.js",
+    "public/preview/**",
     "playwright-report/**",
     "test-results/**",
   ]),

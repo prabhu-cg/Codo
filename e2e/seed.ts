@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { react } from "../src/features/generation/adapters/react";
-import { tailwind } from "../src/features/generation/adapters/tailwind";
+import { resolveStack } from "../src/features/generation/adapters/registry";
 import { normaliseSpec } from "../src/features/generation/normalise";
 import { element, pricingDraft } from "../src/test/fixtures/pricing-spec";
 
@@ -13,7 +12,10 @@ export const admin = () =>
   );
 
 /** A finished generation, as the engine would leave it, without calling AI. */
-export async function seedGeneration(userId: string): Promise<string> {
+export async function seedGeneration(
+  userId: string,
+  stackChoice = { css: "tailwind", library: "none" },
+): Promise<string> {
   const draft = pricingDraft();
   draft.props.push({
     name: "loading",
@@ -36,7 +38,13 @@ export async function seedGeneration(userId: string): Promise<string> {
     specVersion: "1.0" as const,
     dependencies: [],
   };
-  const [file] = react.generate(spec, { language: "ts", css: tailwind });
+  const selection = {
+    framework: "react",
+    language: "ts" as const,
+    ...stackChoice,
+  };
+  const stack = resolveStack(selection)!;
+  const [file] = stack.framework.generate(spec, stack);
   const id = randomUUID();
   const { error } = await admin()
     .from("generations")
@@ -55,5 +63,38 @@ export async function seedGeneration(userId: string): Promise<string> {
       ],
     });
   if (error) throw error;
+  if (stackChoice.css === "tailwind" && stackChoice.library === "none")
+    return id;
+  // Generations don't record a stack, so other stacks need the component too.
+  const now = new Date().toISOString();
+  const rows = [
+    await admin()
+      .from("components")
+      .insert({
+        id,
+        userId,
+        prompt: "A pricing table with three tiers",
+        language: "ts",
+        name: spec.name,
+        updatedAt: now,
+        ...stackChoice,
+      }),
+    await admin().from("component_versions").insert({
+      id: randomUUID(),
+      componentId: id,
+      number: 1,
+      source: "GENERATED",
+      label: "Generated",
+      spec,
+      code: file.content,
+      readme: "# Readme",
+      values: {},
+      requirements: [],
+      handEdited: false,
+      baseNumber: 1,
+    }),
+    await admin().from("generations").update({ componentId: id }).eq("id", id),
+  ];
+  for (const row of rows) if (row.error) throw row.error;
   return id;
 }

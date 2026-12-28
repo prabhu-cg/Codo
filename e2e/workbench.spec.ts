@@ -43,11 +43,19 @@ async function setCode(page: Page, code: string) {
 }
 
 test("the preview frame is locked down", async ({ request }) => {
-  const response = await request.get("/preview/frame.html");
-  const policy = response.headers()["content-security-policy"];
-  expect(policy).toContain("sandbox allow-scripts");
-  expect(policy).not.toContain("allow-same-origin");
-  expect(policy).toContain("connect-src 'none'");
+  for (const stack of [
+    "tailwind-none",
+    "bootstrap-none",
+    "none-mui",
+    "none-chakra",
+    "tailwind-mui",
+  ]) {
+    const response = await request.get(`/preview/${stack}.html`);
+    const policy = response.headers()["content-security-policy"];
+    expect(policy).toContain("sandbox allow-scripts");
+    expect(policy).not.toContain("allow-same-origin");
+    expect(policy).toContain("connect-src 'none'");
+  }
 });
 
 test("configure, preview, edit and version a component", async ({

@@ -40,6 +40,8 @@ export type WorkbenchState = {
   id: string;
   name: string;
   language: "ts" | "js";
+  css: string;
+  library: string;
   prompt: string;
   project: { id: string; name: string } | null;
   currentNumber: number;

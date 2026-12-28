@@ -25,7 +25,7 @@ const GROUPS: { title: string; items: [string, Status, string][] }[] = [
       ],
       [
         "Refinement",
-        "building",
+        "available",
         "Ask for changes in words, or edit the code, without starting over.",
       ],
     ],
@@ -38,20 +38,16 @@ const GROUPS: { title: string; items: [string, Status, string][] }[] = [
         "available",
         "React, in TypeScript or JavaScript. Others only once their adapters are tested.",
       ],
-      [
-        "CSS framework selection",
-        "building",
-        "Tailwind CSS works today. Bootstrap is in development.",
-      ],
+      ["CSS framework selection", "available", "Tailwind CSS or Bootstrap."],
       [
         "Component library selection",
-        "building",
+        "available",
         "Material UI or Chakra UI, chosen separately from the CSS framework.",
       ],
       [
         "Compatibility checks",
-        "building",
-        "Versions, dependencies and style conflicts are checked by fixed rules.",
+        "available",
+        "Fixed rules say what combines, explain what doesn't and suggest what would.",
       ],
     ],
   },
@@ -60,18 +56,18 @@ const GROUPS: { title: string; items: [string, Status, string][] }[] = [
     items: [
       [
         "Live preview",
-        "building",
+        "available",
         "Interact with the component at different screen widths.",
       ],
       [
         "Variants and states",
-        "building",
-        "Generated components include them. Editing them in Codo is in development.",
+        "available",
+        "Set properties and variants, and preview states, beside the component.",
       ],
       [
         "Export",
-        "building",
-        "Copy code and dependency notes today. Packaged downloads are in development.",
+        "available",
+        "Download a package with source, types, styles, dependencies, an example and documentation.",
       ],
       [
         "Projects",

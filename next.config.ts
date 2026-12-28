@@ -31,12 +31,16 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The dev server otherwise prints Server Action arguments, passwords included.
   logging: { serverFunctions: false },
+  // The quality checks read this at run time to type-check components.
+  outputFileTracingIncludes: {
+    "/app/components/\\[id\\]": ["./src/generated/type-bundle.json"],
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Later entries win, so this replaces the policy above for the frame.
       {
-        source: "/preview/frame.html",
+        source: "/preview/:path*",
         headers: [{ key: "Content-Security-Policy", value: previewPolicy }],
       },
     ];

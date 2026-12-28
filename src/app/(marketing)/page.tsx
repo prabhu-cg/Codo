@@ -20,15 +20,15 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 const FAQ = [
   [
     "Can I generate components today?",
-    "Yes, as an early version: React components in TypeScript or JavaScript, styled with Tailwind CSS. Simple components work best, and there is no live preview yet.",
+    "Yes, as an early version: React components in TypeScript or JavaScript, with Tailwind CSS, Bootstrap, Material UI or Chakra UI. Simple components work best.",
   ],
   [
     "Is Codo a website builder?",
     "No. Codo focuses on single, reusable components that go into projects you already have.",
   ],
   [
-    "Which technologies will it support?",
-    "React first, in TypeScript or JavaScript, with Tailwind CSS or Bootstrap, and Material UI or Chakra UI. Other frameworks are not promised until they are built and tested.",
+    "Which technologies does it support?",
+    "React, in TypeScript or JavaScript, with Tailwind CSS or Bootstrap, or Material UI or Chakra UI. Tailwind CSS also works together with Material UI. Other frameworks are not promised until they are built and tested.",
   ],
   [
     "What is the difference between managed AI and my own key?",
@@ -67,13 +67,17 @@ const STACK = [
   [
     "Framework",
     "React, in TypeScript or JavaScript",
-    "Others, once their adapters are tested",
+    "Other frameworks arrive only once their adapters are tested.",
   ],
-  ["CSS framework", "Tailwind CSS", "Bootstrap"],
+  [
+    "CSS framework",
+    "Tailwind CSS or Bootstrap",
+    "Bootstrap is used on its own: its global styles would change a component library's parts.",
+  ],
   [
     "Component library",
-    "None: plain semantic HTML",
-    "Material UI and Chakra UI",
+    "Material UI, Chakra UI, or plain semantic HTML",
+    "Material UI can be paired with Tailwind CSS, with Tailwind laying out and Material UI styling.",
   ],
 ];
 
@@ -111,8 +115,8 @@ export default function HomePage() {
             <span className="text-primary-text inline-block">Your way.</span>
           </h1>
           <p className="text-muted-foreground mx-auto mt-5 mb-8 max-w-xl text-lg text-pretty">
-            Describe a component and get working React and Tailwind code you can
-            copy into your project.
+            Describe a component and get working React code, in your stack, that
+            you can copy into your project.
           </p>
           <Bench />
         </div>
@@ -161,22 +165,14 @@ export default function HomePage() {
         description="A CSS framework controls styling and layout. A component library provides ready-made parts with behaviour. You choose each separately."
       >
         <ul className="border-b">
-          {STACK.map(([choice, today, next]) => (
+          {STACK.map(([choice, today, note]) => (
             <li
               key={choice}
               className="grid gap-3 border-t py-5 sm:grid-cols-[11rem_1fr_1fr] sm:gap-6"
             >
               <h3 className="text-foreground font-semibold">{choice}</h3>
-              <p className="text-foreground">
-                <span className="text-muted-foreground block text-sm">
-                  Works today
-                </span>
-                {today}
-              </p>
-              <p className="text-muted-foreground">
-                <span className="block text-sm">In development</span>
-                {next}
-              </p>
+              <p className="text-foreground">{today}</p>
+              <p className="text-muted-foreground">{note}</p>
             </li>
           ))}
         </ul>

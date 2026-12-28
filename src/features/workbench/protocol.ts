@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { Tokens } from "@/features/generation/adapters/types";
+
 /** Workbench -> preview frame. Carries only the user's own code and values. */
 export type RenderMessage = {
   type: "render";
@@ -10,6 +12,10 @@ export type RenderMessage = {
   events: string[];
   force: "hover" | "focus" | "active" | "disabled" | null;
   theme: "light" | "dark";
+  /** For the component library's theme. */
+  tokens: Tokens;
+  /** Also check accessibility and overflow, and report the result. */
+  audit?: boolean;
 };
 
 /**
@@ -27,6 +33,14 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("error"),
     id: z.number(),
     message: z.string().max(500),
+  }),
+  z.object({
+    type: z.literal("audit"),
+    id: z.number(),
+    violations: z
+      .array(z.object({ id: z.string().max(80), help: z.string().max(200) }))
+      .max(10),
+    overflow: z.number().nonnegative().max(100_000),
   }),
   z.object({
     type: z.literal("event"),

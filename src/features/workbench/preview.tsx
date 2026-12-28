@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { frameMessageSchema, type RenderMessage } from "./protocol";
+import {
+  type FrameMessage,
+  frameMessageSchema,
+  type RenderMessage,
+} from "./protocol";
 
 type Status = { kind: "loading" | "ok" } | { kind: "error"; message: string };
 
@@ -11,12 +15,21 @@ type Status = { kind: "loading" | "ok" } | { kind: "error"; message: string };
  * so what runs inside cannot reach Codo. Messages are matched on the frame's
  * window and validated, and their text is only shown as text.
  */
+export type AuditResult = Extract<FrameMessage, { type: "audit" }>;
+
 export function Preview({
+  stack,
+  onAudit,
+  onError,
   render,
   width,
   height,
   onEvent,
 }: {
+  /** "tailwind-none" and so on: which frame to load. */
+  stack: string;
+  onAudit?: (result: AuditResult) => void;
+  onError?: (message: string) => void;
   render: Omit<RenderMessage, "type" | "id">;
   width: number;
   height: number;
@@ -30,9 +43,11 @@ export function Preview({
   const sent = useRef(0);
   const answered = useRef(0);
   const report = useRef(onEvent);
+  const checked = useRef({ onAudit, onError });
 
   useEffect(() => {
     report.current = onEvent;
+    checked.current = { onAudit, onError };
   });
 
   useEffect(() => {
@@ -45,9 +60,11 @@ export function Preview({
       if (message.type === "event")
         return report.current(message.name, message.value);
       if (message.id !== sent.current) return;
+      if (message.type === "audit") return checked.current.onAudit?.(message);
       if (message.type === "error") {
         answered.current = message.id;
         setStatus({ kind: "error", message: message.message });
+        checked.current.onError?.(message.message);
       } else if (answered.current !== message.id) {
         // An error for the same render wins over "rendered".
         answered.current = message.id;
@@ -57,9 +74,9 @@ export function Preview({
     window.addEventListener("message", receive);
     // Loaded only now: a server-rendered src could announce "ready" before
     // anything was listening.
-    if (frame.current) frame.current.src = "/preview/frame.html";
+    if (frame.current) frame.current.src = `/preview/${stack}.html`;
     return () => window.removeEventListener("message", receive);
-  }, []);
+  }, [stack]);
 
   const key = JSON.stringify(render);
   useEffect(() => {
@@ -74,11 +91,11 @@ export function Preview({
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (!sent.current || answered.current !== sent.current)
-        setStatus({
-          kind: "error",
-          message: "The preview didn't respond. Refresh it to try again.",
-        });
+      if (!sent.current || answered.current !== sent.current) {
+        const message = "The preview didn't respond. Refresh it to try again.";
+        setStatus({ kind: "error", message });
+        checked.current.onError?.(message);
+      }
     }, 10_000);
     return () => clearTimeout(timer);
   }, [ready, key]);

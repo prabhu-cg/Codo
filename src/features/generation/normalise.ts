@@ -30,7 +30,127 @@ export function tidyDraft(reply: unknown): unknown {
   };
   if (Array.isArray(spec.elements))
     spec.elements = spec.elements.map(tidyElement);
+  declareMissing(spec);
   return { ...reply, spec };
+}
+
+/** The condition names the instructions fix, so their meaning is known. */
+const CONVENTIONAL: Record<string, [type: string, json: string]> = {
+  loading: ["boolean", "false"],
+  disabled: ["boolean", "false"],
+  error: ["boolean", "false"],
+  success: ["boolean", "false"],
+  selected: ["boolean", "false"],
+  errorMessage: ["string", '""'],
+};
+
+type Entry = Loose & { name: string };
+const isEntry = (v: unknown): v is Entry =>
+  isObject(v) && typeof v.name === "string";
+
+/**
+ * Models use the conventional names and bound fields without declaring them,
+ * or declare them as a prop when they are used as state (and the reverse).
+ * How a name is used says where it belongs, so it is put there.
+ */
+function declareMissing(spec: Loose) {
+  if (![spec.props, spec.states, spec.elements].every(Array.isArray)) return;
+  let props = spec.props as unknown[];
+  let states = spec.states as unknown[];
+  let elements = spec.elements as unknown[];
+  const variants = Array.isArray(spec.variants) ? spec.variants : [];
+  const find = (list: unknown[], name: string) =>
+    list.find((v): v is Entry => isEntry(v) && v.name === name);
+  const declared = (name: string) =>
+    !!(find(props, name) ?? find(states, name) ?? find(variants, name));
+  const referenced = (name: string) =>
+    new RegExp(`props\\.${name}\\b`).test(JSON.stringify(elements));
+  /** Turns every "props.name" reference into "state.name". */
+  const readAsState = (name: string) => {
+    elements = JSON.parse(
+      JSON.stringify(elements).replace(
+        new RegExp(`props\\.${name}\\b`, "g"),
+        `state.${name}`,
+      ),
+    );
+  };
+
+  const fields = elements.filter(
+    (el): el is Loose =>
+      isObject(el) && (el.tag === "input" || el.tag === "textarea"),
+  );
+  const changedByElement = new Set(
+    elements.flatMap((el) => {
+      if (!isObject(el)) return [];
+      const action = isObject(el.onClick) ? el.onClick : null;
+      return [el.bind, action?.type === "emit" ? null : action?.target];
+    }),
+  );
+
+  // A bound field holds what is typed, so it is state, not a prop.
+  for (const el of fields) {
+    const name = el.bind;
+    if (typeof name !== "string" || !/^[A-Za-z0-9]+$/.test(name)) continue;
+    if (find(states, name) || find(variants, name)) continue;
+    const checkbox =
+      Array.isArray(el.attributes) &&
+      el.attributes.some(
+        (a) => isObject(a) && a.name === "type" && a.value === "checkbox",
+      );
+    const prop = find(props, name);
+    if (prop && (prop.type === "event" || prop.type === "list")) continue;
+    states = [
+      ...states,
+      {
+        name,
+        type: checkbox ? "boolean" : "string",
+        initialJson: prop?.defaultJson || (checkbox ? "false" : '""'),
+        description: `What is in the ${name} field`,
+      },
+    ];
+    if (prop) {
+      props = props.filter((p) => p !== prop);
+      readAsState(name);
+    }
+  }
+
+  // State read as a prop: a condition nothing changes should be a prop.
+  for (const state of states.filter(isEntry)) {
+    const { name } = state;
+    if (find(props, name) || !referenced(name)) continue;
+    if (
+      Object.hasOwn(CONVENTIONAL, name) &&
+      !changedByElement.has(name) &&
+      !JSON.stringify(elements).includes(`state.${name}`)
+    ) {
+      states = states.filter((s) => s !== state);
+      props = [
+        ...props,
+        {
+          name,
+          type: state.type,
+          description: state.description ?? "",
+          defaultJson: state.initialJson,
+          itemFields: [],
+        },
+      ];
+    } else readAsState(name);
+  }
+
+  for (const [name, [type, json]] of Object.entries(CONVENTIONAL)) {
+    if (declared(name) || !referenced(name)) continue;
+    props = [
+      ...props,
+      {
+        name,
+        type,
+        description: `Shows the ${name} condition`,
+        defaultJson: json,
+        itemFields: [],
+      },
+    ];
+  }
+  Object.assign(spec, { props, states, elements });
 }
 
 function tidyElement(element: unknown): unknown {
@@ -47,6 +167,17 @@ function tidyElement(element: unknown): unknown {
     ...element,
   };
   full.style = known(full.style);
+  // `type` means nothing on a <form> or <div>; models add it anyway.
+  if (
+    Array.isArray(full.attributes) &&
+    full.tag !== "input" &&
+    full.tag !== "button"
+  )
+    full.attributes = full.attributes.filter(
+      (a) => !(isObject(a) && a.name === "type"),
+    );
+  if (typeof full.bind === "string")
+    full.bind = full.bind.replace(/^state\./, "");
   full.onClick = unquoteValue(full.onClick);
   full.showIf = unquoteValue(full.showIf);
   if (Array.isArray(full.styleWhen)) {

@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/queries";
+import { buildPackage } from "@/features/export/package";
+import { resolveStack } from "@/features/generation/adapters/registry";
 import { compileSpec, draftOf } from "@/features/generation/orchestrator";
+import { checkPackage } from "@/features/validation/check";
+import { checkSchema, reportText } from "@/features/validation/report";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import { logger } from "@/server/logger";
@@ -218,8 +222,8 @@ export async function saveDefaults(
       {
         framework: "react",
         language: state.language,
-        css: "tailwind",
-        library: "none",
+        css: state.css,
+        library: state.library,
       },
     ).catch(() => {
       throw new WorkbenchError("Those values can't be used as defaults.");
@@ -245,6 +249,67 @@ export async function saveDefaults(
   });
 }
 
+/** The package for the code on screen, with what it should be checked for. */
+async function packageOfCode(
+  userId: string,
+  componentId: string,
+  code: string,
+  validation = "",
+) {
+  const state = await readState(userId, componentId);
+  if (!state) throw new WorkbenchError("Component not found.");
+  const selection = {
+    framework: "react",
+    language: state.language,
+    css: state.css,
+    library: state.library,
+  };
+  const stack = resolveStack(selection);
+  if (!stack) throw new WorkbenchError("That stack isn't supported any more.");
+  const { spec } = state.current;
+  const files = await buildPackage({
+    spec,
+    code: snapshotSchema.shape.code.parse(code),
+    selection,
+    validation,
+  });
+  return {
+    files,
+    component: `src/${spec.name}.${stack.language.extension}`,
+    peerDependencies: stack.peerDependencies,
+  };
+}
+
+/** Static checks. The preview runs the rest in the browser. */
+export async function checkComponent(componentId: string, code: string) {
+  return guarded(componentId, async (userId) => {
+    // Type-checking costs real time on the server.
+    if (!(await withinRateLimit(`check:${userId}`, 10, 60_000)))
+      throw new WorkbenchError("Too many checks. Wait a minute.");
+    const pkg = await packageOfCode(userId, componentId, code);
+    return {
+      checks: checkPackage(pkg.files, pkg.component, pkg.peerDependencies),
+    };
+  });
+}
+
+export async function exportPackage(
+  componentId: string,
+  code: string,
+  checks: unknown,
+) {
+  return guarded(componentId, async (userId) => {
+    const report = z.array(checkSchema).max(7).parse(checks);
+    const pkg = await packageOfCode(
+      userId,
+      componentId,
+      code,
+      report.length ? reportText(report) : "",
+    );
+    return { files: pkg.files };
+  });
+}
+
 /** A copy of what is on screen. Costs no generation. */
 export async function duplicateComponent(componentId: string) {
   return guarded(componentId, async (userId) => {
@@ -263,6 +328,8 @@ export async function duplicateComponent(componentId: string) {
           projectId: state.project?.id ?? null,
           prompt: state.prompt,
           language: state.language,
+          css: state.css,
+          library: state.library,
           name: `${state.name} copy`,
         },
       });

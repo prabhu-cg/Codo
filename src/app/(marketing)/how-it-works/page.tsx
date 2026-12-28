@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/site";
 
 export const metadata = pageMetadata(
   "How it works",
-  "The planned path from a prompt to exported component code.",
+  "The path from a prompt to exported component code.",
   "/how-it-works",
 );
 
@@ -40,7 +40,7 @@ export default function HowItWorksPage() {
     <>
       <PageIntro
         title="How it works"
-        description="The pipeline Codo is built around. Generation works today; preview, editing and packaged export are still in development."
+        description="The path every component takes, from your description to a package you can download."
       />
       <Section>
         <ol className="mx-auto max-w-3xl border-b">

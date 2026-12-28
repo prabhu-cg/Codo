@@ -2,7 +2,7 @@ import "server-only";
 import type { AIProvider, AIResult } from "@/server/ai/types";
 import { AIError } from "@/server/ai/types";
 import { logger } from "@/server/logger";
-import { resolveStack } from "./adapters/registry";
+import { resolveStack, type Stack } from "./adapters/registry";
 import type { GeneratedFile, Selection } from "./adapters/types";
 import { GenerationError } from "./errors";
 import { REFINE_PROMPT, SYSTEM_PROMPT } from "./instructions";
@@ -31,7 +31,6 @@ export type GenerationOutput = {
 
 const TIMEOUT_MS = 45_000;
 
-type Stack = NonNullable<ReturnType<typeof resolveStack>>;
 type Parsed =
   { draft: DraftSpec; requirements: string[] } | { problems: string[] };
 
@@ -56,22 +55,20 @@ async function build(
   const spec: ComponentSpec = {
     ...draft,
     specVersion: SPEC_VERSION,
-    dependencies: [
-      ...stack.framework.dependencies,
-      ...stack.css.dependencies,
-      ...stack.library.dependencies,
-    ],
+    dependencies: Object.entries(stack.peerDependencies).map(
+      ([name, version]) => ({
+        name,
+        version,
+        kind: name === "tailwindcss" ? "build" : "runtime",
+      }),
+    ),
   };
   const source = stack.framework.generate(spec, {
-    language: selection.language,
-    css: stack.css,
-  });
-  onStage("build");
-  const files = await packageFiles(spec, source, {
-    language: selection.language,
     css: stack.css,
     library: stack.library,
   });
+  onStage("build");
+  const files = await packageFiles(spec, source, selection, stack);
   return { spec, files };
 }
 

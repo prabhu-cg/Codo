@@ -9,7 +9,8 @@ import {
 } from "@/features/generation/orchestrator";
 import { normaliseSpec } from "@/features/generation/normalise";
 import { applyChanges, removals } from "@/features/generation/patch";
-import { compileComponent, forcedClasses } from "@/preview-runtime/compile";
+import { compileComponent } from "@/preview-runtime/compile";
+import { forcedSelector } from "@/preview-runtime/force";
 import type { AIProvider } from "@/server/ai/types";
 import { element, pricingDraft } from "@/test/fixtures/pricing-spec";
 import { applyValues } from "./defaults";
@@ -173,16 +174,16 @@ describe("states", () => {
     expect(withInitialState(code, "missing", 1)).toBe(code);
   });
 
-  it("forces pseudo-states with the plain form of each class", () => {
-    expect(
-      forcedClasses(
-        ["p-2", "hover:bg-red", "dark:hover:bg-blue", "focus-visible:ring"],
-        "hover",
-      ),
-    ).toEqual(["bg-red!", "dark:bg-blue!"]);
-    expect(forcedClasses(["focus-visible:outline-2"], "focus")).toEqual([
-      "outline-2!",
-    ]);
+  it("forces pseudo-states without touching class names", () => {
+    expect(forcedSelector(".btn:hover, a:focus-visible", "hover")).toBe(
+      ".btn:is(:hover,[data-codo-hover]), a:focus-visible",
+    );
+    expect(forcedSelector(".hover\\:underline:hover", "hover")).toBe(
+      ".hover\\:underline:is(:hover,[data-codo-hover])",
+    );
+    expect(forcedSelector("&:focus-visible, &:focus-within", "focus")).toBe(
+      "&:is(:focus-visible,[data-codo-focus]), &:focus-within",
+    );
   });
 });
 
@@ -190,7 +191,7 @@ describe("preview and defaults", () => {
   it("refuses imports other than React", () => {
     expect(() =>
       compileComponent('import x from "fs"; export default () => x;', modules),
-    ).toThrow("only import React");
+    ).toThrow('can\'t import "fs"');
   });
 
   it("rejects messages the frame is not meant to send", () => {

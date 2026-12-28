@@ -1,18 +1,18 @@
 # Phase plan
 
-Phases 0 to 3 are specified by the owner in [`phases/`](phases/). Phases 4 onward are a proposal awaiting approval. Each phase stops at its gate for the owner's approval.
+Phases 0 to 4 are specified by the owner in [`phases/`](phases/). Phases 5 onward are a proposal awaiting approval. Each phase stops at its gate for the owner's approval.
 
-| #   | Phase                                                                                            | Exit check                                                               |
-| --- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| 0   | [Foundation and design system](phases/phase-0.md)                                                | Acceptance criteria in the spec                                          |
-| 1   | [Marketing website, authentication and application shell](phases/phase-1.md), including projects | Acceptance criteria in the spec                                          |
-| 2   | [Universal component generation engine](phases/phase-2.md): React, Tailwind CSS, Groq            | Acceptance criteria in the spec                                          |
-| 3   | [Component workbench and live preview](phases/phase-3.md)                                        | Acceptance criteria in the spec                                          |
-| 4   | Compatibility registry, more adapters, full entitlements and usage ledger                        | Allowed and blocked stacks are covered by tests; paid-plan quotas hold   |
-| 5   | Validation, accessibility checks, documentation, export                                          | An exported component builds in a clean project for each supported stack |
-| 6   | BYOK: Groq, then OpenAI and Anthropic once validated                                             | Keys are encrypted and never reach the browser                           |
-| 7   | Billing with Stripe                                                                              | A test-mode subscription changes entitlements through webhooks           |
-| 8   | Workspaces, shared libraries, design-system import                                               | Members see only their workspace's components                            |
+| #   | Phase                                                                                            | Exit check                                                     |
+| --- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| 0   | [Foundation and design system](phases/phase-0.md)                                                | Acceptance criteria in the spec                                |
+| 1   | [Marketing website, authentication and application shell](phases/phase-1.md), including projects | Acceptance criteria in the spec                                |
+| 2   | [Universal component generation engine](phases/phase-2.md): React, Tailwind CSS, Groq            | Acceptance criteria in the spec                                |
+| 3   | [Component workbench and live preview](phases/phase-3.md)                                        | Acceptance criteria in the spec                                |
+| 4   | [Technology compatibility and code export](phases/phase-4.md)                                    | Acceptance criteria in the spec                                |
+| 5   | Entitlement service, database-backed plans and usage ledger                                      | Paid-plan quotas hold                                          |
+| 6   | BYOK: Groq, then OpenAI and Anthropic once validated                                             | Keys are encrypted and never reach the browser                 |
+| 7   | Billing with Stripe                                                                              | A test-mode subscription changes entitlements through webhooks |
+| 8   | Workspaces, shared libraries, design-system import                                               | Members see only their workspace's components                  |
 
 Guest generation is optional and comes only after rate limiting exists.
 

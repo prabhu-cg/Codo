@@ -62,8 +62,8 @@ export async function POST(request: NextRequest) {
       selection: {
         framework: "react",
         language,
-        css: "tailwind",
-        library: "none",
+        css: state.css,
+        library: state.library,
       },
       provider,
       onStage: (stage) => send({ type: "stage", stage }),

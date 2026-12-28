@@ -120,6 +120,9 @@ model Component {
   project       Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
   name          String
   language      String
+  /// The compatibility registry's ids.
+  css           String             @default("tailwind")
+  library       String             @default("none")
   prompt        String
   currentNumber Int                @default(1)
   /// Bumped on every change, so a stale tab cannot overwrite a newer one.

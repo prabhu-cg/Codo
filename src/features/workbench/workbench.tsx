@@ -11,15 +11,18 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { strToU8, zipSync } from "fflate";
 import { Copy, Download, Moon, RefreshCw, Search, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { optionLabel } from "@/features/compatibility/registry";
 import { removals } from "@/features/generation/patch";
 import { cn } from "@/lib/utils";
 import {
   duplicateComponent,
+  exportPackage,
   loadVersion,
   loadWorkbench,
   saveDefaults,
@@ -29,6 +32,7 @@ import {
 } from "./actions";
 import { Inspector } from "./inspector";
 import { Preview } from "./preview";
+import { type Checked, Quality } from "./quality";
 import { Refine } from "./refine";
 import type { Snapshot, Values, Version, WorkbenchState } from "./schema";
 import { showState, STATES, type StateKey, withInitialState } from "./states";
@@ -126,8 +130,12 @@ function Removed({ before, after }: { before: Version; after: Version }) {
   );
 }
 
-function download(name: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: "text/plain" }));
+function download(
+  name: string,
+  content: BlobPart,
+  type: string = "text/plain",
+) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
@@ -162,6 +170,7 @@ export function Workbench({ initial }: { initial: WorkbenchState }) {
     version: Version;
     proposal: boolean;
   } | null>(null);
+  const [checked, setChecked] = useState<Checked | null>(null);
   const find = useRef<() => void>(() => {});
   const viewBefore = useRef<View>("preview");
   const codePanel = useRef<HTMLElement>(null);
@@ -326,6 +335,36 @@ export function Workbench({ initial }: { initial: WorkbenchState }) {
       () => toast.success("Copied the code"),
       () => toast.error("Couldn't copy. Select the text instead."),
     );
+  const stack = `${server.css}-${server.library}`;
+  const events = current.spec.props
+    .filter((p) => p.type === "event")
+    .map((p) => p.name);
+
+  async function downloadZip() {
+    setBusy(true);
+    const result = await exportPackage(
+      server.id,
+      code,
+      // Only results for this exact code go into the documentation.
+      checked?.code === code ? checked.checks : [],
+    ).catch(() => ({
+      success: false as const,
+      error: "The connection was lost. Try again.",
+    }));
+    setBusy(false);
+    if (!result.success) return setProblem(result.error);
+    const root = `${current.spec.name}/`;
+    const zip = zipSync(
+      Object.fromEntries(
+        Object.entries(result.files).map(([path, content]) => [
+          root + path,
+          strToU8(content),
+        ]),
+      ),
+    );
+    download(`${current.spec.name}.zip`, zip.slice(), "application/zip");
+  }
+
   const file = `${current.spec.name}.${language === "ts" ? "tsx" : "jsx"}`;
 
   const preview = (
@@ -403,7 +442,8 @@ export function Workbench({ initial }: { initial: WorkbenchState }) {
         })}
       </div>
       <Preview
-        key={refreshes}
+        key={`${stack}-${refreshes}`}
+        stack={stack}
         width={size.width}
         height={size.height}
         onEvent={onEvent}
@@ -412,9 +452,8 @@ export function Workbench({ initial }: { initial: WorkbenchState }) {
           props: shown.values,
           force: shown.force,
           theme,
-          events: current.spec.props
-            .filter((p) => p.type === "event")
-            .map((p) => p.name),
+          tokens: current.spec.tokens,
+          events,
         }}
       />
       {log.length ? (
@@ -527,7 +566,14 @@ export function Workbench({ initial }: { initial: WorkbenchState }) {
             <Badge variant="outline">
               {language === "ts" ? "TypeScript" : "JavaScript"}
             </Badge>
-            <Badge variant="outline">Tailwind CSS</Badge>
+            {server.css !== "none" ? (
+              <Badge variant="outline">{optionLabel("css", server.css)}</Badge>
+            ) : null}
+            {server.library !== "none" ? (
+              <Badge variant="outline">
+                {optionLabel("library", server.library)}
+              </Badge>
+            ) : null}
             {server.project ? (
               <Badge variant="soft">{server.project.name}</Badge>
             ) : null}
@@ -679,8 +725,25 @@ export function Workbench({ initial }: { initial: WorkbenchState }) {
                 </div>
               ) : null}
             </div>
+            <Quality
+              componentId={server.id}
+              code={code}
+              stack={stack}
+              tokens={current.spec.tokens}
+              events={events}
+              result={checked}
+              onResult={setChecked}
+            />
             <section className={`${box} space-y-2`}>
               <h2 className="font-sans text-sm">Export</h2>
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={busy}
+                onClick={downloadZip}
+              >
+                <Download aria-hidden /> Download package (.zip)
+              </Button>
               <div className="flex flex-wrap gap-2">
                 <Button size="xs" variant="outline" onClick={copy}>
                   <Copy aria-hidden /> Copy code
@@ -701,8 +764,9 @@ export function Workbench({ initial }: { initial: WorkbenchState }) {
                 </Button>
               </div>
               <p className="text-muted-foreground text-xs">
-                The code&apos;s own defaults are exported. Use “Make these the
-                defaults” to include your values.
+                The package has the source, types, styles, setup, an example and
+                documentation. The code&apos;s own defaults are exported; use
+                “Make these the defaults” to include your values.
               </p>
             </section>
           </aside>

@@ -124,7 +124,6 @@ function classes(style: Style, tokens: DraftSpec["tokens"]): string {
 
 export const tailwind: CssAdapter = {
   id: "tailwind",
-  label: "Tailwind CSS",
   classesFor: (styles, tokens, tag) => {
     // A tone replaces the surface colours, so the two cannot fight.
     const toned = styles.some((s) => s.startsWith("tone-"));
@@ -148,7 +147,5 @@ export const tailwind: CssAdapter = {
     }
     return result.join(" ");
   },
-  dependencies: [{ name: "tailwindcss", version: "^4.0.0", kind: "build" }],
-  setup:
-    "Tailwind CSS v4 must be set up in your project, and this file must be inside the paths Tailwind scans.",
+  stylesheet: () => "",
 };

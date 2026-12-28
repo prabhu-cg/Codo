@@ -111,7 +111,7 @@ describe("POST /api/generate", () => {
   it("does not spend quota on a bad prompt, stack or someone else's project", async () => {
     mocks.findProject.mockResolvedValue(null);
     expect((await post({ prompt: "hi" })).last.code).toBe("invalid_prompt");
-    expect((await post({ css: "bootstrap" })).last.code).toBe(
+    expect((await post({ library: "chakra" })).last.code).toBe(
       "unsupported_stack",
     );
     expect(

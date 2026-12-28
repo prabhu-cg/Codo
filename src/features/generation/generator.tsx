@@ -6,6 +6,8 @@ import { Check, Loader2 } from "lucide-react";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { evaluate, type Selection } from "@/features/compatibility/registry";
+import { StackPicker } from "@/features/compatibility/stack-picker";
 import { STAGES, type Stage } from "./stages";
 import { MAX_PROMPT } from "./prompt";
 import { failureMessage, readEvents } from "./events";
@@ -31,7 +33,13 @@ export function Generator({
 }) {
   const router = useRouter();
   const [prompt, setPrompt] = useState(initialPrompt);
-  const [language, setLanguage] = useState<"ts" | "js">("ts");
+  const [stack, setStack] = useState<Selection>({
+    framework: "react",
+    language: "ts",
+    css: "tailwind",
+    library: "none",
+  });
+  const supported = evaluate(stack).status !== "incompatible";
   const [projectId, setProjectId] = useState(initialProjectId);
   const [stage, setStage] = useState<Stage | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,10 +51,7 @@ export function Generator({
     setStage("interpret");
     const body: GenerateRequest = {
       prompt,
-      framework: "react",
-      language,
-      css: "tailwind",
-      library: "none",
+      ...stack,
       projectId: projectId || null,
       requestId: crypto.randomUUID(),
     };
@@ -109,59 +114,32 @@ export function Generator({
           </Button>
         ))}
       </div>
-      <p className="text-muted-foreground text-sm">
-        Stack: React · {language === "ts" ? "TypeScript" : "JavaScript"} ·
-        Tailwind CSS · no component library
-      </p>
-      <details className="border-t pt-3">
-        <summary className="cursor-pointer text-sm font-semibold">
-          Advanced settings
-        </summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <FormField label="Language" htmlFor="language">
-            <select
-              id="language"
-              className={select}
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as "ts" | "js")}
-            >
-              <option value="ts">TypeScript</option>
-              <option value="js">JavaScript</option>
-            </select>
-          </FormField>
-          <FormField label="Save to project" htmlFor="project">
-            <select
-              id="project"
-              className={select}
-              value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-            >
-              <option value="">No project</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <FormField label="CSS framework" htmlFor="css">
-            <select id="css" className={select}>
-              <option>Tailwind CSS</option>
-              <option disabled>Bootstrap (not yet)</option>
-            </select>
-          </FormField>
-          <FormField label="Component library" htmlFor="library">
-            <select id="library" className={select}>
-              <option>None</option>
-              <option disabled>Material UI (not yet)</option>
-              <option disabled>Chakra UI (not yet)</option>
-            </select>
-          </FormField>
-        </div>
-      </details>
-      <Button type="submit" disabled={busy || !prompt.trim()}>
-        {busy ? "Generating…" : "Generate"}
-      </Button>
+      <StackPicker value={stack} onChange={setStack} />
+      <FormField label="Save to project" htmlFor="project">
+        <select
+          id="project"
+          className={select}
+          value={projectId}
+          onChange={(e) => setProjectId(e.target.value)}
+        >
+          <option value="">No project</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </FormField>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={busy || !supported || !prompt.trim()}>
+          {busy ? "Generating…" : "Generate"}
+        </Button>
+        {supported ? null : (
+          <p className="text-muted-foreground text-sm">
+            Choose a compatible stack to generate.
+          </p>
+        )}
+      </div>
       {busy ? (
         <ol aria-live="polite" className="space-y-1.5 text-sm">
           {ORDER.map((key, i) => (

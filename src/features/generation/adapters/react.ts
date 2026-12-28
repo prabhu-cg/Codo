@@ -1,6 +1,14 @@
 import type { ComponentSpec, Condition, SpecElement, Style } from "../spec";
 import { REFERENCE, setterName } from "../validate-spec";
-import type { CssAdapter, FrameworkAdapter } from "./types";
+import { isLayout } from "./layout";
+import type {
+  CssAdapter,
+  FrameworkAdapter,
+  LibraryAdapter,
+  Look,
+  Props,
+  View,
+} from "./types";
 
 /*
  * Compiles a validated specification to a React component. Every string from
@@ -11,7 +19,13 @@ const str = (value: string) => JSON.stringify(value);
 const comment = (value: string) =>
   value.replace(/\*\//g, "* /").replace(/\s+/g, " ");
 
-type Scope = { spec: ComponentSpec; css: CssAdapter };
+type Import = View["import"];
+type Scope = {
+  spec: ComponentSpec;
+  css: CssAdapter;
+  library: LibraryAdapter | null;
+  imports: Map<string, Import>;
+};
 
 const reference = (kind: string, name: string) => {
   if (kind !== "item") return name;
@@ -97,8 +111,11 @@ function attribute(name: string, value: string): string {
   return `${jsx}={${expression(value)}}`;
 }
 
-function className(el: SpecElement, { spec, css }: Scope): string | null {
-  const chosen = choice(el, { spec, css });
+function className(
+  el: SpecElement,
+  { spec, css }: Pick<Scope, "spec" | "css">,
+): string | null {
+  const chosen = choice(el, { spec } as Scope);
   if (chosen) {
     // Exactly one look applies, so selected and unselected never conflict.
     const look = (style: Style) =>
@@ -153,6 +170,101 @@ const icons = (el: SpecElement) =>
       : [],
   );
 
+const prop = (name: string, value: unknown) =>
+  typeof value === "string" && !/["\\]/.test(value)
+    ? `${name}="${value}"`
+    : `${name}={${JSON.stringify(value)}}`;
+
+/** Entries of `next` that differ from `base`. */
+const changed = (base: Props = {}, next: Props = {}): Props =>
+  Object.fromEntries(
+    Object.entries(next).filter(
+      ([key, value]) => JSON.stringify(base[key]) !== JSON.stringify(value),
+    ),
+  );
+
+const hasKeys = (value: Props | undefined) =>
+  !!value && Object.keys(value).length > 0;
+
+/**
+ * The library's props for an element, including the ones that depend on state.
+ * Conditions are ordinary JSX spreads, so no class strings have to be merged.
+ */
+function libraryProps(el: SpecElement, scope: Scope, view: View): string[] {
+  const owned = (styles: Style[]) =>
+    view.look(
+      scope.css.id === "none" ? styles : styles.filter((s) => !isLayout(s)),
+    );
+  const chosen = choice(el, scope);
+  if (chosen) {
+    const rest = el.style.filter((s) => !/^(button-|selected$)/.test(s));
+    const on = owned([...rest, "button-primary"]);
+    const off = owned([...rest, "button-ghost"]);
+    const test = condition(chosen);
+    return [
+      `{...(${test} ? ${JSON.stringify(on.props)} : ${JSON.stringify(off.props)})}`,
+      ...(on.sx || off.sx
+        ? [
+            `sx={${test} ? ${JSON.stringify(on.sx)} : ${JSON.stringify(off.sx)}}`,
+          ]
+        : []),
+    ];
+  }
+  const base: Look = owned(el.style);
+  const conditions = el.styleWhen.map((when) => {
+    const next = owned([...el.style, ...when.style]);
+    return {
+      test: condition(when.when),
+      props: changed(base.props, next.props),
+      sx: changed(base.sx, next.sx),
+    };
+  });
+  // A prop that a condition can change is written in one spread with its
+  // default, since repeating a JSX attribute is a type error.
+  const overridden = new Set(conditions.flatMap((c) => Object.keys(c.props)));
+  const out = Object.entries(base.props)
+    .filter(([name]) => !overridden.has(name))
+    .map(([name, value]) => prop(name, value));
+  if (overridden.size) {
+    const entries = [
+      ...Object.entries(base.props)
+        .filter(([name]) => overridden.has(name))
+        .map(([name, value]) => `${str(name)}: ${JSON.stringify(value)}`),
+      ...conditions
+        .filter((c) => hasKeys(c.props))
+        .map((c) => `...(${c.test} ? ${JSON.stringify(c.props)} : {})`),
+    ];
+    out.push(`{...{ ${entries.join(", ")} }}`);
+  }
+  const conditionalSx = conditions.filter((c) => hasKeys(c.sx));
+  if (conditionalSx.length)
+    out.push(
+      `sx={[${[
+        JSON.stringify(base.sx ?? {}),
+        ...conditionalSx.map((c) => `${c.test} ? ${JSON.stringify(c.sx)} : {}`),
+      ].join(", ")}]}`,
+    );
+  else if (hasKeys(base.sx)) out.push(`sx={${JSON.stringify(base.sx)}}`);
+  return out;
+}
+
+/** Layout classes from the CSS framework, when a library owns the rest. */
+function layoutClass(el: SpecElement, { spec, css }: Scope): string | null {
+  if (css.id === "none") return null;
+  return className(
+    {
+      ...el,
+      onClick: null,
+      style: el.style.filter(isLayout),
+      styleWhen: el.styleWhen.map((w) => ({
+        ...w,
+        style: w.style.filter(isLayout),
+      })),
+    },
+    { spec, css },
+  );
+}
+
 function render(el: SpecElement, scope: Scope): string {
   const children = scope.spec.elements.filter((c) => c.parent === el.id);
   const repeated = el.repeat !== null;
@@ -160,18 +272,54 @@ function render(el: SpecElement, scope: Scope): string {
   const [from, list] = el.repeat?.split(".") ?? [];
   const nested = from === "item";
   const selected = choice(el, scope);
+  const view = scope.library?.view(el, { spec: scope.spec });
+  if (view)
+    scope.imports.set(`${view.import.from} ${view.import.name}`, view.import);
+  const key = repeated ? `key={${nested ? "entryIndex" : "index"}}` : null;
+  const own = el.attributes.filter(
+    (a) => !(selected && a.name === "aria-pressed"),
+  );
+  // Some library parts pass these to an inner element, or set them already.
+  const inner = own.filter((a) => view?.inner?.names.includes(a.name));
   const attrs = [
-    repeated ? `key={${nested ? "entryIndex" : "index"}}` : null,
-    className(el, scope),
-    ...el.attributes
-      .filter((a) => !(selected && a.name === "aria-pressed"))
+    key,
+    view ? layoutClass(el, scope) : className(el, scope),
+    ...(view ? libraryProps(el, scope, view) : []),
+    ...own
+      .filter((a) => !inner.includes(a) && !view?.omit?.includes(a.name))
       .map((a) => attribute(a.name, a.value)),
+    inner.length
+      ? `${view!.inner!.prop}={{ ${view!.inner!.key}: { ${inner.map((a) => `${str(a.name)}: ${expression(a.value)}`).join(", ")} } }}`
+      : null,
     el.tag === "button" && !el.attributes.some((a) => a.name === "type")
       ? 'type="button"'
       : null,
     el.onClick ? handler(el, scope) : null,
     selected ? `aria-pressed={${condition(selected)}}` : null,
   ];
+  const test = el.showIf ? condition(el.showIf) : null;
+  const wrap = (jsx: string) => {
+    if (repeated) {
+      const body = test ? `${test} ? (\n${jsx}\n) : null` : jsx;
+      const loop = nested
+        ? `item.${list}.map((entry, entryIndex)`
+        : `${list}.map((item, index)`;
+      return `{${loop} => (\n${body}\n))}`;
+    }
+    return test ? `{${test} ? (\n${jsx}\n) : null}` : jsx;
+  };
+  if (view?.compound)
+    return wrap(
+      view.compound({
+        key,
+        className: layoutClass(el, scope),
+        attributes: own
+          .filter((a) => a.name !== "type")
+          .map((a) => [a.name, expression(a.value)]),
+        checked: el.bind,
+        setter: el.bind ? setterName(el.bind) : null,
+      }),
+    );
   if (el.bind) {
     const setter = setterName(el.bind);
     const checkbox = el.attributes.some(
@@ -187,24 +335,18 @@ function render(el: SpecElement, scope: Scope): string {
   if (el.tag === "form")
     attrs.push("onSubmit={(event) => event.preventDefault()}");
 
-  const open = `<${el.tag} ${attrs.filter(Boolean).join(" ")}`;
-  const inner = [
-    el.text !== null ? `{${expression(el.text)}}` : "",
+  const tag = view?.component ?? el.tag;
+  if (view?.textProp && el.text !== null)
+    attrs.push(`${view.textProp}={${expression(el.text)}}`);
+  const open = `<${tag} ${attrs.filter(Boolean).join(" ")}`;
+  const content = [
+    el.text !== null && !view?.textProp ? `{${expression(el.text)}}` : "",
     ...children.map((child) => render(child, scope)),
     ...icons(el),
   ].join("\n");
-  let jsx = inner.trim() ? `${open}>\n${inner}\n</${el.tag}>` : `${open} />`;
-
-  const test = el.showIf ? condition(el.showIf) : null;
-  if (repeated) {
-    const body = test ? `${test} ? (\n${jsx}\n) : null` : jsx;
-    const loop = nested
-      ? `item.${list}.map((entry, entryIndex)`
-      : `${list}.map((item, index)`;
-    return `{${loop} => (\n${body}\n))}`;
-  }
-  if (test) jsx = `{${test} ? (\n${jsx}\n) : null}`;
-  return jsx;
+  return wrap(
+    content.trim() ? `${open}>\n${content}\n</${tag}>` : `${open} />`,
+  );
 }
 
 const TYPES = {
@@ -214,12 +356,47 @@ const TYPES = {
   stringList: "string[]",
 };
 
-function source(spec: ComponentSpec, css: CssAdapter): string {
-  const scope = { spec, css };
+/** A component named like an import would shadow it, so the import is aliased. */
+function importLines(imports: Import[], component: string): string[] {
+  const local = (i: Import) =>
+    i.name === component ? `Library${i.name}` : i.name;
+  const defaults = imports
+    .filter((i) => i.default)
+    .map((i) => `import ${local(i)} from "${i.from}";`);
+  const groups = new Map<string, string[]>();
+  for (const i of imports.filter((i) => !i.default))
+    groups.set(i.from, [
+      ...(groups.get(i.from) ?? []),
+      i.name === component ? `${i.name} as ${local(i)}` : i.name,
+    ]);
+  return [
+    ...defaults,
+    ...[...groups].map(
+      ([from, names]) => `import { ${names.join(", ")} } from "${from}";`,
+    ),
+  ].sort();
+}
+
+function source(
+  spec: ComponentSpec,
+  css: CssAdapter,
+  library: LibraryAdapter | null,
+): string {
+  const scope: Scope = { spec, css, library, imports: new Map() };
   const itemType = (prop: string) =>
     `${spec.name}${prop.charAt(0).toUpperCase()}${prop.slice(1)}Item`;
+  const body = render(spec.elements[0], scope);
+  const imports = [...scope.imports.values()];
+  // Default imports keep their alias in the markup too.
+  const markup = imports.some((i) => i.name === spec.name)
+    ? body.replace(
+        new RegExp(`(</?)${spec.name}(?=[\\s/>.])`, "g"),
+        `$1Library${spec.name}`,
+      )
+    : body;
   const lines: string[] = ['"use client";', ""];
-  if (spec.states.length) lines.push('import { useState } from "react";', "");
+  if (spec.states.length) lines.push('import { useState } from "react";');
+  lines.push(...importLines(imports, spec.name), "");
 
   for (const prop of spec.props.filter((p) => p.type === "list")) {
     lines.push(
@@ -265,7 +442,6 @@ function source(spec: ComponentSpec, css: CssAdapter): string {
     );
   }
 
-  const root = spec.elements[0];
   // A wrapper carries the caller's className and any variant attributes.
   const data = spec.variants.map(
     (v) => `data-${v.name.toLowerCase()}={${v.name}}`,
@@ -274,7 +450,7 @@ function source(spec: ComponentSpec, css: CssAdapter): string {
     "",
     "return (",
     `<div ${["className={className}", ...data].join(" ")}>`,
-    render(root, scope),
+    markup,
     "</div>",
     ");",
     "}",
@@ -287,11 +463,8 @@ function source(spec: ComponentSpec, css: CssAdapter): string {
 
 export const react: FrameworkAdapter = {
   id: "react",
-  label: "React",
-  languages: ["ts", "js"],
-  dependencies: [{ name: "react", version: ">=18.0.0", kind: "runtime" }],
-  // Always emits TypeScript; the packager strips types for JavaScript.
-  generate: (spec, { css }) => [
-    { path: `${spec.name}.tsx`, content: source(spec, css) },
+  // Always emits TypeScript; the language adapter turns it into JavaScript.
+  generate: (spec, { css, library }) => [
+    { path: `${spec.name}.tsx`, content: source(spec, css, library) },
   ],
 };

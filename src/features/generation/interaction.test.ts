@@ -21,7 +21,7 @@ it("generated interactions work: billing toggle and plan events", async () => {
     specVersion: SPEC_VERSION,
     dependencies: [],
   };
-  const [source] = react.generate(spec, { language: "ts", css: tailwind });
+  const [source] = react.generate(spec, { css: tailwind, library: null });
   mkdirSync(OUT, { recursive: true });
   const file = path.join(OUT, "PricingTable.tsx");
   writeFileSync(file, source.content);
