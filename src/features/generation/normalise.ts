@@ -1,7 +1,8 @@
 import { repairDraft } from "./repair";
-import { type DraftSpec, STYLES } from "./spec";
+import { ATTRIBUTES, type DraftSpec, STYLES } from "./spec";
 
 const KNOWN_STYLES = new Set<unknown>(STYLES);
+const KNOWN_ATTRIBUTES = new Set<unknown>(ATTRIBUTES);
 type Loose = Record<string, unknown>;
 const isObject = (v: unknown): v is Loose =>
   v !== null && typeof v === "object" && !Array.isArray(v);
@@ -30,9 +31,59 @@ export function tidyDraft(reply: unknown): unknown {
     ...reply.spec,
   };
   if (Array.isArray(spec.elements))
-    spec.elements = spec.elements.map(tidyElement);
+    spec.elements = mergeNested(spec.elements.map(tidyElement));
+  // "No fields" is sometimes written as null rather than an empty list.
+  if (Array.isArray(spec.props))
+    spec.props = spec.props.map((p) =>
+      isObject(p) ? { ...p, itemFields: p.itemFields ?? [] } : p,
+    );
   declareMissing(spec);
   return { ...reply, spec };
+}
+
+const isControl = (el: Loose) => el.tag === "button" || el.tag === "a";
+const hasHref = (el: Loose) =>
+  Array.isArray(el.attributes) &&
+  el.attributes.some((a) => isObject(a) && a.name === "href");
+
+/**
+ * A button inside a link (or the reverse) is one control written as two, which
+ * HTML forbids. They become one: a link if there is somewhere to go.
+ */
+function mergeNested(elements: unknown[]): unknown[] {
+  const list = elements.map((el) => (isObject(el) ? { ...el } : el));
+  const byId = new Map(list.filter(isObject).map((el) => [el.id, el]));
+  const removed = new Set<unknown>();
+  for (const inner of list.filter(isObject)) {
+    if (!isControl(inner)) continue;
+    // The nearest control above it; "seen" stops a parent loop.
+    const seen = new Set<unknown>([inner]);
+    const above = (el: Loose) =>
+      typeof el.parent === "string" ? byId.get(el.parent) : undefined;
+    let outer = above(inner);
+    while (outer && !isControl(outer) && !seen.has(outer)) {
+      seen.add(outer);
+      outer = above(outer);
+    }
+    if (!outer || !isControl(outer) || seen.has(outer)) continue;
+    const attributes = [outer, inner].flatMap((el) =>
+      Array.isArray(el.attributes) ? el.attributes.filter(isObject) : [],
+    );
+    outer.tag = hasHref(outer) || hasHref(inner) ? "a" : "button";
+    outer.attributes = [
+      ...new Map(attributes.map((a) => [a.name, a])).values(),
+    ].filter((a) => !(outer.tag === "a" && a.name === "type"));
+    outer.text = outer.text || inner.text;
+    outer.onClick = outer.onClick || inner.onClick;
+    outer.style = [
+      ...new Set([outer.style, inner.style].flatMap((s) => s as string[])),
+    ];
+    for (const child of list.filter(isObject))
+      if (child.parent === inner.id) child.parent = outer.id;
+    removed.add(inner);
+    byId.set(inner.id, outer);
+  }
+  return list.filter((el) => !removed.has(el));
 }
 
 /** The condition names the instructions fix, so their meaning is known. */
@@ -168,8 +219,11 @@ function tidyElement(element: unknown): unknown {
     ...element,
   };
   full.style = known(full.style);
+  // Invented attributes are dropped, as invented styles are.
   if (Array.isArray(full.attributes))
-    full.attributes = full.attributes.map(unquoteValue);
+    full.attributes = full.attributes
+      .filter((a) => !isObject(a) || KNOWN_ATTRIBUTES.has(a.name))
+      .map(unquoteValue);
   // `type` means nothing on a <form> or <div>; models add it anyway.
   if (
     Array.isArray(full.attributes) &&

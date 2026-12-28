@@ -141,3 +141,38 @@ describe("attribute values quoted twice", () => {
     expect(reply.spec.elements[0].attributes[0].value).toBe("button");
   });
 });
+
+describe("a button written inside a link", () => {
+  it("becomes one link, without invented attributes", () => {
+    const reply = tidyDraft({
+      spec: {
+        elements: [
+          {
+            id: "link",
+            parent: null,
+            tag: "a",
+            attributes: [
+              { name: "href", value: "#go" },
+              { name: "target", value: "_blank" },
+            ],
+          },
+          {
+            id: "cta",
+            parent: "link",
+            tag: "button",
+            text: "Go",
+            style: ["button-primary"],
+            attributes: [{ name: "type", value: "button" }],
+          },
+        ],
+      },
+    }) as { spec: { elements: Record<string, unknown>[] } };
+    expect(reply.spec.elements).toHaveLength(1);
+    expect(reply.spec.elements[0]).toMatchObject({
+      tag: "a",
+      text: "Go",
+      style: ["button-primary"],
+      attributes: [{ name: "href", value: "#go" }],
+    });
+  });
+});
