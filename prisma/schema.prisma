@@ -39,11 +39,14 @@ model Profile {
   aiMode      AiMode?
   /// Set when onboarding is completed or skipped.
   onboardedAt DateTime?
+  /// The connected provider that generates for this user; null is Codo-managed AI.
+  defaultProvider String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   projects    Project[]
   generations Generation[]
   components  Component[]
+  connections ProviderConnection[]
 
   @@map("profiles")
 }
@@ -97,6 +100,11 @@ model Generation {
   files        Json?
   errorCode    String?
   model        String?
+  mode         AiMode           @default(MANAGED)
+  provider     String?
+  durationMs   Int?
+  /// Estimated from list prices in US dollars; null when unknown.
+  costUsd      Float?
   inputTokens  Int              @default(0)
   outputTokens Int              @default(0)
   createdAt    DateTime         @default(now())
@@ -167,4 +175,27 @@ model ComponentVersion {
 
   @@unique([componentId, number])
   @@map("component_versions")
+}
+
+/// A user's own provider key. The key is stored only as AES-256-GCM output;
+/// the encryption key lives in the server's environment, never here.
+model ProviderConnection {
+  userId     String   @db.Uuid
+  user       Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider   String
+  model      String
+  ciphertext String
+  iv         String
+  tag        String
+  keyVersion Int
+  /// The key's last four characters, for recognising it.
+  last4      String
+  /// "connected", or the error code of the latest failed check.
+  status     String   @default("connected")
+  checkedAt  DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@id([userId, provider])
+  @@map("provider_connections")
 }

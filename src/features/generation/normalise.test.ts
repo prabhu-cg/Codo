@@ -128,3 +128,16 @@ describe("tidyDraft", () => {
     expect(draft.elements[3].text).toBe("Hello {state.fullName}");
   });
 });
+
+describe("attribute values quoted twice", () => {
+  it("are unquoted before validation", () => {
+    const reply = tidyDraft({
+      spec: {
+        elements: [
+          { tag: "button", attributes: [{ name: "type", value: '"button"' }] },
+        ],
+      },
+    }) as { spec: { elements: { attributes: { value: string }[] }[] } };
+    expect(reply.spec.elements[0].attributes[0].value).toBe("button");
+  });
+});

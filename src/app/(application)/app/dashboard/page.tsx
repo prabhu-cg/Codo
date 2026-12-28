@@ -6,6 +6,7 @@ import { PageContainer, PageHeader } from "@/components/layout/page-shell";
 import { LinkButton } from "@/components/link-button";
 import { getUsage } from "@/features/generation/queries";
 import { getProfile } from "@/features/profile/queries";
+import { getActiveAI } from "@/features/providers/queries";
 import { listProjects } from "@/features/projects/queries";
 import { FREE_PLAN } from "@/lib/plans";
 
@@ -14,9 +15,10 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const profile = await getProfile();
   if (!profile.onboardedAt) redirect("/app/onboarding");
-  const [recent, usage] = await Promise.all([
+  const [recent, usage, ai] = await Promise.all([
     listProjects({ take: 5 }),
     getUsage(),
+    getActiveAI(),
   ]);
 
   const summary = [
@@ -34,8 +36,10 @@ export default async function DashboardPage() {
     },
     {
       label: "AI provider",
-      value: "Not connected",
-      note: "Bring your own key is coming later.",
+      value: ai.byok ? ai.provider : "Codo-managed",
+      note: ai.byok
+        ? `Your key, ${ai.model}.`
+        : "Connect your own key to use your provider.",
       href: "/app/providers",
     },
   ];

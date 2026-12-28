@@ -4,6 +4,7 @@ import { findExample } from "@/features/examples/data";
 import { Generator } from "@/features/generation/generator";
 import { MAX_PROMPT } from "@/features/generation/prompt";
 import { getUsage } from "@/features/generation/queries";
+import { getActiveAI } from "@/features/providers/queries";
 import { listProjects } from "@/features/projects/queries";
 
 export const metadata: Metadata = { title: "New component" };
@@ -16,14 +17,22 @@ export default async function NewComponentPage({
   // Carried over from the home page's prompt bar through sign-up.
   const typed =
     typeof params.prompt === "string" ? params.prompt.slice(0, MAX_PROMPT) : "";
-  const [projects, usage] = await Promise.all([listProjects(), getUsage()]);
+  const [projects, usage, ai] = await Promise.all([
+    listProjects(),
+    getUsage(),
+    getActiveAI(),
+  ]);
   const project = projects.find((p) => p.id === params.project);
 
   return (
     <PageContainer className="max-w-3xl">
       <PageHeader
         title="New component"
-        description={`${usage.used} of ${usage.limit} managed generations used this month. Failed attempts don't count.`}
+        description={
+          ai.byok
+            ? `Using your ${ai.provider} key with ${ai.model}. ${ai.provider} bills you; no managed generations are used.`
+            : `${usage.used} of ${usage.limit} managed generations used this month. Failed attempts don't count.`
+        }
       />
       <Generator
         initialPrompt={

@@ -5,7 +5,7 @@ import { getUser } from "@/features/auth/queries";
 import { db } from "@/server/db";
 import { logger } from "@/server/logger";
 import { AIError } from "@/server/ai/types";
-import { GenerationError } from "./errors";
+import { ERROR_MESSAGES, type ErrorCode, GenerationError } from "./errors";
 import type { GenerateEvent } from "./request";
 
 /* What the two AI endpoints share: who may call, streaming and failure. */
@@ -35,14 +35,19 @@ export async function authorise<T>(request: NextRequest, schema: z.ZodType<T>) {
 
 function asGenerationError(error: unknown): GenerationError {
   if (error instanceof GenerationError) return error;
-  if (error instanceof AIError) return new GenerationError(error.code);
+  if (error instanceof AIError) {
+    const own = `byok_${error.code}`;
+    return new GenerationError(
+      error.byok && own in ERROR_MESSAGES ? (own as ErrorCode) : error.code,
+    );
+  }
   return new GenerationError("internal");
 }
 
 type Work = (context: {
   send: (event: GenerateEvent) => void;
   /** Marks the reserved row, so a later failure is recorded against it. */
-  reserved: (generationId: string) => void;
+  reserved: (generationId: string, usage?: () => object) => void;
 }) => Promise<void>;
 
 /** Newline-delimited JSON. A failure marks the reservation and frees it. */
@@ -57,9 +62,12 @@ export function stream(work: Work): Response {
           // The browser went away; the result is still saved.
         }
       };
-      let pendingId: string | null = null;
+      let pending: { id: string; usage?: () => object } | null = null;
       try {
-        await work({ send, reserved: (id) => (pendingId = id) });
+        await work({
+          send,
+          reserved: (id, usage) => (pending = { id, usage }),
+        });
       } catch (error) {
         const failure = asGenerationError(error);
         logger.warn("generation.failed", {
@@ -67,11 +75,17 @@ export function stream(work: Work): Response {
           reason: error instanceof AIError ? error.detail : undefined,
           ...(failure.code === "internal" && { error }),
         });
-        if (pendingId) {
+        // Assigned inside the callback above, which TypeScript cannot see.
+        const attempt = pending as { id: string; usage?: () => object } | null;
+        if (attempt) {
           await db.generation
             .update({
-              where: { id: pendingId },
-              data: { status: "FAILED", errorCode: failure.code },
+              where: { id: attempt.id },
+              data: {
+                ...attempt.usage?.(),
+                status: "FAILED",
+                errorCode: failure.code,
+              },
             })
             .catch((e: unknown) =>
               logger.error("generation.mark_failed", { error: e }),

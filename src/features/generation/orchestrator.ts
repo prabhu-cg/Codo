@@ -29,7 +29,8 @@ export type GenerationOutput = {
   usage: AIResult["usage"];
 };
 
-const TIMEOUT_MS = 45_000;
+/** Per attempt; two attempts must fit the route's 120-second limit. */
+const TIMEOUT_MS = 55_000;
 
 type Parsed =
   { draft: DraftSpec; requirements: string[] } | { problems: string[] };
@@ -91,7 +92,7 @@ async function run({
   read: (data: unknown) => Parsed;
   selection: Selection;
   stack: Stack;
-  provider: AIProvider;
+  provider: Pick<AIProvider, "id" | "generateStructured">;
   onStage: (stage: Stage) => void;
 }): Promise<GenerationOutput> {
   const usage = { inputTokens: 0, outputTokens: 0 };
@@ -154,7 +155,7 @@ const issues = (error: {
 
 type Options = {
   selection: Selection;
-  provider: AIProvider;
+  provider: Pick<AIProvider, "id" | "generateStructured">;
   onStage?: (stage: Stage) => void;
 };
 

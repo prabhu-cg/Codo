@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/features/auth/queries";
+import { getActiveAI } from "@/features/providers/queries";
 import { adoptGenerations, readState } from "@/features/workbench/store";
 import { Workbench } from "@/features/workbench/workbench";
 
@@ -17,5 +18,16 @@ export default async function ComponentPage({
   // Someone else's component looks exactly like a missing one.
   const state = await readState(user.id, id);
   if (!state) notFound();
-  return <Workbench key={state.id} initial={state} />;
+  const ai = await getActiveAI();
+  return (
+    <Workbench
+      key={state.id}
+      initial={state}
+      refineCost={
+        ai.byok
+          ? `Uses your ${ai.provider} key.`
+          : "Uses one managed generation."
+      }
+    />
+  );
 }

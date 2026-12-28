@@ -31,10 +31,13 @@ vi.mock("@/features/generation/usage", () => ({
   checkDailyCapacity: mocks.daily,
   reserveGeneration: mocks.reserve,
 }));
-vi.mock("@/server/ai", () => ({
-  getManagedProvider: () => ({
-    id: "fake",
+vi.mock("@/server/ai/gateway", () => ({
+  openGateway: async () => ({
+    id: "groq",
+    mode: "MANAGED",
+    model: "fake",
     generateStructured: mocks.generate,
+    record: () => ({ provider: "groq", mode: "MANAGED", durationMs: 5 }),
   }),
 }));
 
@@ -138,7 +141,14 @@ describe("POST /api/generate", () => {
     expect((await post()).last.code).toBe("timeout");
     expect(mocks.update).toHaveBeenCalledWith({
       where: { id: "gen-1" },
-      data: { status: "FAILED", errorCode: "timeout" },
+      // A failure is still recorded in full.
+      data: {
+        status: "FAILED",
+        errorCode: "timeout",
+        provider: "groq",
+        mode: "MANAGED",
+        durationMs: 5,
+      },
     });
   });
 });

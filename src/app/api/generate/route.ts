@@ -11,7 +11,7 @@ import {
   reserveGeneration,
 } from "@/features/generation/usage";
 import { createFromGeneration } from "@/features/workbench/store";
-import { getManagedProvider } from "@/server/ai";
+import { openGateway } from "@/server/ai/gateway";
 import { db } from "@/server/db";
 
 export const maxDuration = 120;
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     };
     if (!resolveStack(selection))
       throw new GenerationError("unsupported_stack");
-    const provider = getManagedProvider();
+    const gateway = await openGateway(user.id);
     if (projectId) {
       const project = await db.project.findFirst({
         where: { id: projectId, ownerId: user.id },
@@ -51,6 +51,9 @@ export async function POST(request: NextRequest) {
       projectId,
       prompt,
       language: input.language,
+      mode: gateway.mode,
+      provider: gateway.id,
+      model: gateway.model,
     });
     if (repeated) {
       if (generation.status !== "SUCCEEDED")
@@ -61,13 +64,13 @@ export async function POST(request: NextRequest) {
       send({ type: "done", id: generation.id });
       return;
     }
-    reserved(generation.id);
-    await checkDailyCapacity();
+    reserved(generation.id, gateway.record);
+    await checkDailyCapacity(user.id, gateway.mode);
 
     const output = await generateComponent({
       prompt,
       selection,
-      provider,
+      provider: gateway,
       onStage: (stage) => send({ type: "stage", stage }),
     });
     await db.$transaction(async (tx) => {
@@ -78,8 +81,7 @@ export async function POST(request: NextRequest) {
           name: output.spec.name,
           spec: output.spec,
           files: output.files,
-          model: output.model,
-          ...output.usage,
+          ...gateway.record(),
         },
       });
       await createFromGeneration(tx, generation, {

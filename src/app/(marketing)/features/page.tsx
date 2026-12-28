@@ -79,7 +79,11 @@ const GROUPS: { title: string; items: [string, Status, string][] }[] = [
   {
     title: "AI and beyond",
     items: [
-      ["Bring your own key", "building", "Use your own provider account."],
+      [
+        "Bring your own key",
+        "available",
+        "Use your own Groq account. OpenAI and Anthropic are not offered yet.",
+      ],
       ["Managed AI", "available", "A monthly allowance with no setup."],
       [
         "Design-system integration",

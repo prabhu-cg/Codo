@@ -1,10 +1,22 @@
 import "server-only";
+import type { ProviderId } from "@/lib/ai-catalog";
+import { createAnthropicProvider } from "./anthropic";
 import { createGroqProvider } from "./groq";
-import { AIError, type AIProvider } from "./types";
+import { createOpenAIProvider } from "./openai";
+import type { AIProvider } from "./types";
 
-/** Codo-managed AI. BYOK providers will be chosen here too. */
-export function getManagedProvider(): AIProvider {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) throw new AIError("not_configured");
-  return createGroqProvider(key, process.env.GROQ_MODEL || undefined);
-}
+const FACTORIES: Record<
+  ProviderId,
+  (apiKey: string, model?: string) => AIProvider
+> = {
+  groq: createGroqProvider,
+  openai: createOpenAIProvider,
+  anthropic: createAnthropicProvider,
+};
+
+/** A key only ever goes to the provider it was saved for. */
+export const createProvider = (
+  provider: ProviderId,
+  apiKey: string,
+  model: string,
+): AIProvider => FACTORIES[provider](apiKey, model);

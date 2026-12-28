@@ -24,6 +24,7 @@ export function Refine({
   handEdited,
   versionNumber,
   disabled,
+  cost,
   beforeStart,
   onDone,
 }: {
@@ -32,6 +33,7 @@ export function Refine({
   handEdited: boolean;
   versionNumber: number;
   disabled: boolean;
+  cost: string;
   beforeStart: () => Promise<void>;
   onDone: (version: number | undefined) => Promise<void>;
 }) {
@@ -147,7 +149,7 @@ export function Refine({
       <p className="text-muted-foreground text-xs" aria-live="polite">
         {stage
           ? STAGES[stage as Stage]
-          : `Uses one generation. Creates a new version to compare with version ${versionNumber}.`}
+          : `${cost} Creates a new version to compare with version ${versionNumber}.`}
       </p>
       {error ? (
         <p role="alert" className="text-destructive text-sm">

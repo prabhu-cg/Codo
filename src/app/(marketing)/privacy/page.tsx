@@ -24,7 +24,14 @@ export default function PrivacyPage() {
             rupees or pounds. We do not store it.
           </li>
           <li>
-            Generation: your prompts and the components generated from them.
+            Generation: your prompts and the components generated from them, and
+            for each attempt the provider, model, token counts, estimated cost,
+            duration and whether it succeeded.
+          </li>
+          <li>
+            If you connect your own AI provider: your API key, encrypted, and
+            its last four characters. You can delete it at any time on the
+            Providers page.
           </li>
           <li>Contact form: your name, email address and message.</li>
           <li>
@@ -38,8 +45,9 @@ export default function PrivacyPage() {
         <p>
           Supabase (database and sign-in), Vercel (hosting), Groq (the AI that
           reads your prompts), Resend (contact email) and Google (only if you
-          choose Google sign-in). Leave secrets and personal data out of
-          prompts.
+          choose Google sign-in). If you connect your own provider and make it
+          the default, your prompts go to that provider under your account and
+          its terms. Leave secrets and personal data out of prompts.
         </p>
       </section>
       <section>

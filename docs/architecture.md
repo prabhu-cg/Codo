@@ -47,7 +47,15 @@ Prompt → `parsePrompt` → AI interpretation and specification → Zod schema 
 - **Providers** implement `AIProvider` (`src/server/ai/`). Vendor formats and errors stay inside the provider file.
 - **Adapters** (`adapters/`): one each for the framework, CSS framework, component library and language. `registry.ts` maps ids to them; what may be combined is decided by the compatibility registry.
 - **Build check** at request time parses the output and allows only declared imports. Type-checking, rendering and interaction of adapter output run in the tests. Generated code is never executed by the server; it runs only in the preview frame.
-- **Usage** (refinements count too): `generations` rows are reserved under a per-user database lock before the AI is called. Successful ones count against the monthly allowance. Per-user per-minute and total daily limits protect the provider account.
+- **Usage** (refinements count too): `generations` rows are reserved under a per-user database lock before the AI is called, and record provider, model, mode, tokens, estimated cost, duration and outcome. Successful managed ones count against the monthly allowance. Per-user limits (per minute, two at once, own-key per day) and a total daily limit for managed AI bound the load.
+
+## AI gateway and users' keys
+
+- `openGateway(userId)` (`src/server/ai/gateway.ts`) resolves provider, model and key from the database. A request cannot choose them, and a chosen provider never falls back to managed AI.
+- `src/lib/ai-catalog.ts` lists providers, models and prices. A provider is offered only when `verified` (see `pnpm test:live`).
+- Keys are sealed with AES-256-GCM (`credentials.ts`), bound to their owner and provider, under versioned keys from the environment. Queries for the UI never select the ciphertext.
+- Server Actions in `src/features/providers/` address rows by the session's user ID only; no row ID is accepted from the browser.
+- Provider endpoints are fixed in code. Error bodies are reduced to a code, because they can echo parts of a key.
 
 ## Component workbench
 

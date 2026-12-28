@@ -63,7 +63,7 @@ describe("Groq provider", () => {
         '{"error":{"code":"invalid_api_key","message":"test-key"}}',
         { status: 401 },
       ),
-      "provider_error",
+      "invalid_key",
     ],
     [
       "unfinished JSON",

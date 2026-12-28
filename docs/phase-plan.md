@@ -1,6 +1,6 @@
 # Phase plan
 
-Phases 0 to 4 are specified by the owner in [`phases/`](phases/). Phases 5 onward are a proposal awaiting approval. Each phase stops at its gate for the owner's approval.
+Phases 0 to 5 are specified by the owner in [`phases/`](phases/). Phases 6 onward are a proposal awaiting approval. Each phase stops at its gate for the owner's approval.
 
 | #   | Phase                                                                                            | Exit check                                                     |
 | --- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
@@ -9,8 +9,8 @@ Phases 0 to 4 are specified by the owner in [`phases/`](phases/). Phases 5 onwar
 | 2   | [Universal component generation engine](phases/phase-2.md): React, Tailwind CSS, Groq            | Acceptance criteria in the spec                                |
 | 3   | [Component workbench and live preview](phases/phase-3.md)                                        | Acceptance criteria in the spec                                |
 | 4   | [Technology compatibility and code export](phases/phase-4.md)                                    | Acceptance criteria in the spec                                |
-| 5   | Entitlement service, database-backed plans and usage ledger                                      | Paid-plan quotas hold                                          |
-| 6   | BYOK: Groq, then OpenAI and Anthropic once validated                                             | Keys are encrypted and never reach the browser                 |
+| 5   | [BYOK and managed AI provider gateway](phases/phase-5.md)                                        | Acceptance criteria in the spec                                |
+| 6   | Entitlement service and database-backed plans                                                    | Paid-plan quotas hold                                          |
 | 7   | Billing with Stripe                                                                              | A test-mode subscription changes entitlements through webhooks |
 | 8   | Workspaces, shared libraries, design-system import                                               | Members see only their workspace's components                  |
 

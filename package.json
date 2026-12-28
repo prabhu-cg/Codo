@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "pnpm assets && vitest run",
     "test:watch": "vitest",
+    "test:live": "LIVE_AI=1 dotenv -e .env.local -- vitest run src/server/ai/live.test.ts",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -18,9 +19,11 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "assets": "node src/preview-runtime/build.mjs && node src/preview-runtime/types-bundle.mjs"
+    "assets": "node src/preview-runtime/build.mjs && node src/preview-runtime/types-bundle.mjs",
+    "keys:rotate": "dotenv -e .env.local -- tsx --conditions=react-server scripts/rotate-ai-keys.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@base-ui/react": "^1.8.0",
     "@hookform/resolvers": "^5.9.1",
     "@monaco-editor/react": "^4.7.0",

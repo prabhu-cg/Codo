@@ -143,7 +143,14 @@ function download(
   URL.revokeObjectURL(url);
 }
 
-export function Workbench({ initial }: { initial: WorkbenchState }) {
+export function Workbench({
+  initial,
+  refineCost,
+}: {
+  initial: WorkbenchState;
+  /** Which AI a refinement will use. */
+  refineCost: string;
+}) {
   const router = useRouter();
   const [server, setServer] = useState(initial);
   const [snapshot, setSnapshot] = useState(() => snapshotOf(initial));
@@ -783,6 +790,7 @@ export function Workbench({ initial }: { initial: WorkbenchState }) {
               handEdited={current.handEdited || code !== current.code}
               versionNumber={current.number}
               disabled={busy}
+              cost={refineCost}
               beforeStart={async () => void (await queue.current)}
               onDone={refined}
             />

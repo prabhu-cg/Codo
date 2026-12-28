@@ -167,6 +167,8 @@ function tidyElement(element: unknown): unknown {
     ...element,
   };
   full.style = known(full.style);
+  if (Array.isArray(full.attributes))
+    full.attributes = full.attributes.map(unquoteValue);
   // `type` means nothing on a <form> or <div>; models add it anyway.
   if (
     Array.isArray(full.attributes) &&

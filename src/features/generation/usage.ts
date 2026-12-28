@@ -1,15 +1,19 @@
 import "server-only";
 import { FREE_PLAN } from "@/lib/plans";
+import type { AIMode } from "@/server/ai/gateway";
 import { db } from "@/server/db";
 import { withinRateLimit } from "@/server/rate-limit";
 import { GenerationError } from "./errors";
 
 /*
- * The minimum needed so managed AI cannot be run up without bound. The full
+ * The minimum needed so AI use cannot be run up without bound. The full
  * entitlement service (database plans, paid tiers) replaces this later.
+ * Managed AI counts against the monthly allowance. A user's own key does not,
+ * but it still uses Codo's servers, so it has its own daily limit.
  */
 const PENDING_WINDOW_MS = 5 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
+const CONCURRENT_LIMIT = 2;
 
 const positive = (value: string | undefined, fallback: number) => {
   const n = Number(value);
@@ -24,17 +28,18 @@ const monthStart = () => {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 };
 
-/** Successes this month, plus attempts still running. Failures are free. */
+/** Attempts that have not finished and are not stale. */
+const running = () => ({
+  status: "PENDING" as const,
+  createdAt: { gt: new Date(Date.now() - PENDING_WINDOW_MS) },
+});
+
+/** Managed successes this month, plus attempts running. Failures are free. */
 const countable = (userId: string) => ({
   userId,
+  mode: "MANAGED" as const,
   createdAt: { gte: monthStart() },
-  OR: [
-    { status: "SUCCEEDED" as const },
-    {
-      status: "PENDING" as const,
-      createdAt: { gt: new Date(Date.now() - PENDING_WINDOW_MS) },
-    },
-  ],
+  OR: [{ status: "SUCCEEDED" as const }, running()],
 });
 
 export function countUsage(userId: string): Promise<number> {
@@ -48,19 +53,29 @@ export async function checkUserRate(userId: string): Promise<void> {
 }
 
 /**
- * Protects the shared provider allowance. Checked only for requests about to
- * reach the AI, so a user who is out of quota cannot use it up.
+ * Managed: protects the shared provider allowance. Own key: protects Codo's
+ * servers. Checked only for requests about to reach the AI, so a user who is
+ * out of quota cannot use it up.
  */
-export async function checkDailyCapacity(): Promise<void> {
-  const limit = positive(process.env.GENERATION_DAILY_LIMIT, 90);
-  if (!(await withinRateLimit("generate:all", limit, DAY))) {
-    throw new GenerationError("daily_limit");
+export async function checkDailyCapacity(
+  userId: string,
+  mode: AIMode,
+): Promise<void> {
+  const [key, limit] =
+    mode === "MANAGED"
+      ? ["generate:all", positive(process.env.GENERATION_DAILY_LIMIT, 90)]
+      : [`byok:${userId}`, positive(process.env.BYOK_DAILY_LIMIT, 100)];
+  if (!(await withinRateLimit(key, limit, DAY))) {
+    throw new GenerationError(
+      mode === "MANAGED" ? "daily_limit" : "byok_daily_limit",
+    );
   }
 }
 
 /**
- * Takes one unit of the allowance before calling the AI. A per-user lock makes
- * the check and the insert atomic, so parallel requests cannot overspend.
+ * Takes a place before calling the AI: one unit of the allowance when managed,
+ * and one of the user's concurrent slots always. A per-user lock makes the
+ * checks and the insert atomic, so parallel requests cannot overspend.
  */
 export function reserveGeneration(input: {
   userId: string;
@@ -69,6 +84,9 @@ export function reserveGeneration(input: {
   prompt: string;
   language: string;
   componentId?: string;
+  mode: AIMode;
+  provider: string;
+  model: string;
 }) {
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.userId}))`;
@@ -79,8 +97,16 @@ export function reserveGeneration(input: {
     });
     if (existing) return { generation: existing, repeated: true };
     if (
+      (await tx.generation.count({
+        where: { userId: input.userId, ...running() },
+      })) >= CONCURRENT_LIMIT
+    ) {
+      throw new GenerationError("too_many_concurrent");
+    }
+    if (
+      input.mode === "MANAGED" &&
       (await tx.generation.count({ where: countable(input.userId) })) >=
-      monthlyLimit()
+        monthlyLimit()
     ) {
       throw new GenerationError("quota_exceeded");
     }

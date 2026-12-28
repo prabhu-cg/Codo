@@ -10,7 +10,7 @@ import {
   reserveGeneration,
 } from "@/features/generation/usage";
 import { addVersion, readState } from "@/features/workbench/store";
-import { getManagedProvider } from "@/server/ai";
+import { openGateway } from "@/server/ai/gateway";
 import { db } from "@/server/db";
 
 export const maxDuration = 120;
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
 
   return stream(async ({ send, reserved }) => {
     const instruction = parsePrompt(body.instruction);
-    const provider = getManagedProvider();
+    const gateway = await openGateway(user.id);
     const state = await readState(user.id, componentId);
     if (!state) throw new GenerationError("internal", "Component not found.");
     const { current, language, project } = state;
@@ -39,6 +39,9 @@ export async function POST(request: NextRequest) {
       projectId: project?.id ?? null,
       prompt: instruction,
       language,
+      mode: gateway.mode,
+      provider: gateway.id,
+      model: gateway.model,
     });
     if (repeated) {
       if (
@@ -52,8 +55,8 @@ export async function POST(request: NextRequest) {
       send({ type: "done", id: componentId });
       return;
     }
-    reserved(generation.id);
-    await checkDailyCapacity();
+    reserved(generation.id, gateway.record);
+    await checkDailyCapacity(user.id, gateway.mode);
 
     const output = await refineComponent({
       instruction,
@@ -65,7 +68,7 @@ export async function POST(request: NextRequest) {
         css: state.css,
         library: state.library,
       },
-      provider,
+      provider: gateway,
       onStage: (stage) => send({ type: "stage", stage }),
     });
     const names = new Set(
@@ -84,8 +87,7 @@ export async function POST(request: NextRequest) {
           name: output.spec.name,
           spec: output.spec,
           files: output.files,
-          model: output.model,
-          ...output.usage,
+          ...gateway.record(),
         },
       });
       return addVersion(tx, componentId, {

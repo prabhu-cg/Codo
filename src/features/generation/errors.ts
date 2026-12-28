@@ -18,6 +18,26 @@ export const ERROR_MESSAGES = {
   provider_error: "The AI service returned an error. Try again shortly.",
   not_configured: "Generation isn't configured on this server yet.",
   internal: "Something went wrong. Try again.",
+  too_many_concurrent:
+    "You already have two generations running. Wait for one to finish.",
+  refused: "The AI provider declined this request. Try rewording it.",
+  invalid_key:
+    "The AI service rejected Codo's key. This is a problem on our side.",
+  model_unavailable: "That AI model isn't available. Try again later.",
+  no_credit: "The AI service can't take requests right now. Try again later.",
+  byok_invalid_key:
+    "Your provider rejected your API key. Replace it on the Providers page.",
+  byok_model_unavailable:
+    "Your key can't use the selected model. Choose another on the Providers page.",
+  byok_no_credit:
+    "Your provider account is out of credit or quota. Check its billing.",
+  byok_rate_limited:
+    "Your provider is rate limiting your key. Wait a minute and try again.",
+  byok_provider_error: "Your provider returned an error. Try again shortly.",
+  byok_not_configured:
+    "Your provider connection is missing. Check the Providers page.",
+  byok_daily_limit:
+    "You've reached today's limit for generations with your own key. Try again tomorrow.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;

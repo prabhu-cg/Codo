@@ -85,6 +85,10 @@ export function ProfileForm({
           </select>
         </FormField>
       ))}
+      <p className="text-muted-foreground text-xs">
+        This preference doesn&rsquo;t change which AI is used; choose that on
+        the Providers page.
+      </p>
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Saving…" : "Save"}
       </Button>
