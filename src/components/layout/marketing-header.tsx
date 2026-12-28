@@ -44,7 +44,7 @@ export function MarketingHeader() {
         <Link href="/" className="rounded-lg">
           <CodoLogo />
         </Link>
-        <nav aria-label="Main" className="hidden gap-1 md:flex">
+        <nav aria-label="Main" className="hidden gap-1 min-[769px]:flex">
           {links}
         </nav>
         <div className="flex items-center gap-1">
@@ -52,20 +52,25 @@ export function MarketingHeader() {
           <LinkButton
             href="/login"
             variant="ghost"
-            className="hidden sm:inline-flex"
+            className="hidden min-[769px]:inline-flex"
             prefetch={false}
           >
             Log in
           </LinkButton>
           <LinkButton href="/signup" variant="outline" prefetch={false}>
             <span>
-              Start <span className="hidden sm:inline">building </span>free
+              Start <span className="hidden min-[769px]:inline">building </span>
+              free
             </span>
           </LinkButton>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
               render={
-                <Button variant="ghost" size="icon" className="md:hidden" />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="min-[769px]:hidden"
+                />
               }
             >
               <Menu aria-hidden="true" />

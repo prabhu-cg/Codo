@@ -68,6 +68,7 @@ export function reserveGeneration(input: {
   projectId: string | null;
   prompt: string;
   language: string;
+  componentId?: string;
 }) {
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${input.userId}))`;

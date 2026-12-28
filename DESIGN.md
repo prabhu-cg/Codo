@@ -37,15 +37,15 @@ Primitives are in `src/components/ui/`; shared pieces (`Drawer`, `FormField`, `E
 
 ## Workbench components
 
-Specified here, built in later phases (see `docs/phase-plan.md`). Codo does not reuse Doxa's feedback layouts.
+Built in `src/features/workbench/`.
 
-| Component                | Behaviour                                                                                                                               |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Workbench                | Three regions from `lg`: configuration, preview, inspector, separated by hairlines. Stacks below `lg`, preview first.                   |
-| Preview panel            | Paper stage on a desk ground with breakpoint controls. The generated component runs isolated and never inherits Codo's tokens or theme. |
-| Properties inspector     | Labelled fields for properties, variants and states; 12px/600 group labels, sentence case.                                              |
-| Code editor              | Geist Mono in a 20px panel with file tabs; follows the Codo theme.                                                                      |
-| Technology configuration | Native selects for framework, CSS framework, library and language. Blocked combinations are disabled with the reason visible.           |
+| Component                | Behaviour                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Workbench                | Columns follow the container: details, preview, inspector when wide; preview and inspector when medium; stacked, preview first. |
+| Preview panel            | Sandboxed frame on a desk ground, with viewport and state toggles. It never inherits Codo's tokens or theme.                    |
+| Properties inspector     | Labelled fields for properties, variants and starting state; 12px/600 group labels, sentence case.                              |
+| Code editor              | Monaco with Geist Mono; follows the Codo theme. Comparison replaces it until closed.                                            |
+| Technology configuration | Not built yet: native selects, blocked combinations disabled with the reason visible.                                           |
 
 ## Marketing and sign-in layout
 

@@ -54,3 +54,7 @@ src/test/.generated*
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/config.local.json
+
+# Built by `pnpm assets`
+/public/preview/runtime.js
+/public/monaco/

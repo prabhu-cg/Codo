@@ -55,7 +55,7 @@ const RADIUS = {
 function classes(style: Style, tokens: DraftSpec["tokens"]): string {
   const accent = ACCENT[tokens.accent];
   const radius = RADIUS[tokens.radius];
-  const button = `inline-flex items-center justify-center px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 ${radius.control} ${accent.focus}`;
+  const button = `inline-flex items-center justify-center px-4 py-2 text-sm font-semibold gap-2 transition-colors active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 ${radius.control} ${accent.focus}`;
   const map: Record<Style, string> = {
     stack: "flex flex-col",
     row: "flex flex-row",
@@ -71,7 +71,7 @@ function classes(style: Style, tokens: DraftSpec["tokens"]): string {
     "gap-lg": "gap-8",
     "pad-sm": "p-2",
     "pad-md": "p-4",
-    "pad-lg": "p-6 sm:p-8",
+    "pad-lg": "p-4 sm:p-8",
     "full-width": "w-full",
     narrow: "w-full max-w-sm",
     wide: "w-full max-w-5xl",
@@ -109,6 +109,15 @@ function classes(style: Style, tokens: DraftSpec["tokens"]): string {
     badge: `inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${accent.soft}`,
     avatar: "size-12 rounded-full object-cover",
     "visually-hidden": "sr-only",
+    compact: "text-xs",
+    spinner:
+      "inline-block size-4 animate-spin rounded-full border-2 border-current border-t-transparent",
+    // Drawn by the framework adapter, not with classes.
+    "icon-arrow": "",
+    "icon-check": "",
+    "icon-plus": "",
+    "icon-close": "",
+    "icon-star": "",
   };
   return map[style];
 }
@@ -125,9 +134,19 @@ export const tailwind: CssAdapter = {
         !(s.startsWith("button-") && tag !== "button" && tag !== "a") &&
         !(toned && /^(surface|muted-surface|bordered)$/.test(s)),
     );
-    return [
+    let result = [
       ...new Set(usable.flatMap((s) => classes(s, tokens).split(" "))),
-    ].join(" ");
+    ].filter(Boolean);
+    // Centring alone would shrink a grid to its text, leaving narrow columns.
+    if (result.includes("grid") && result.includes("mx-auto"))
+      result.push("w-full", "max-w-5xl");
+    // Compact replaces a button's or field's own size, so the two cannot fight.
+    if (usable.includes("compact")) {
+      const sized = result.some((c) => c === "px-4" || c === "px-3");
+      result = result.filter((c) => !/^(px-4|py-2|text-sm)$/.test(c));
+      if (sized) result.push("px-2.5", "py-1");
+    }
+    return result.join(" ");
   },
   dependencies: [{ name: "tailwindcss", version: "^4.0.0", kind: "build" }],
   setup:

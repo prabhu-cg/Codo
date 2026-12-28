@@ -109,7 +109,17 @@ function className(el: SpecElement, { spec, css }: Scope): string | null {
       );
     return `className={${condition(chosen)} ? ${str(look("button-primary"))} : ${str(look("button-ghost"))}}`;
   }
-  const base = css.classesFor(el.style, spec.tokens, el.tag);
+  // A conditional tone replaces the surface colours too, or both would apply.
+  const toned = el.styleWhen.some((w) =>
+    w.style.some((s) => s.startsWith("tone-")),
+  );
+  const base = css.classesFor(
+    toned
+      ? el.style.filter((s) => !/^(surface|muted-surface|bordered)$/.test(s))
+      : el.style,
+    spec.tokens,
+    el.tag,
+  );
   const extra = el.styleWhen
     .map((s) => [
       condition(s.when),
@@ -123,6 +133,25 @@ function className(el: SpecElement, { spec, css }: Scope): string | null {
   ];
   return `className={[${parts.join(", ")}].filter(Boolean).join(" ")}`;
 }
+
+const ICONS: Partial<Record<Style, string>> = {
+  "icon-arrow": "M5 12h14M13 6l6 6-6 6",
+  "icon-check": "M5 13l4 4L19 7",
+  "icon-plus": "M12 5v14M5 12h14",
+  "icon-close": "M6 6l12 12M18 6L6 18",
+  "icon-star":
+    "M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z",
+};
+
+/** A decorative icon after the element's content. The path is our own text. */
+const icons = (el: SpecElement) =>
+  el.style.flatMap((style) =>
+    ICONS[style]
+      ? [
+          `<svg aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="${ICONS[style]}" /></svg>`,
+        ]
+      : [],
+  );
 
 function render(el: SpecElement, scope: Scope): string {
   const children = scope.spec.elements.filter((c) => c.parent === el.id);
@@ -162,6 +191,7 @@ function render(el: SpecElement, scope: Scope): string {
   const inner = [
     el.text !== null ? `{${expression(el.text)}}` : "",
     ...children.map((child) => render(child, scope)),
+    ...icons(el),
   ].join("\n");
   let jsx = inner.trim() ? `${open}>\n${inner}\n</${el.tag}>` : `${open} />`;
 

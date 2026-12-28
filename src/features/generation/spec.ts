@@ -115,6 +115,14 @@ export const STYLES = [
   "badge",
   "avatar",
   "visually-hidden",
+  // Added in Phase 3. Additions keep older specifications valid.
+  "compact",
+  "spinner",
+  "icon-arrow",
+  "icon-check",
+  "icon-plus",
+  "icon-close",
+  "icon-star",
 ] as const;
 export type Style = (typeof STYLES)[number];
 
@@ -249,6 +257,10 @@ const UNENFORCEABLE = new Set([
  * reject or ignore them); Zod still enforces them on the way back.
  */
 export function interpretationJsonSchema(): Record<string, unknown> {
+  return providerSchema(interpretationSchema);
+}
+
+export function providerSchema(schema: z.ZodType): Record<string, unknown> {
   const strip = (node: unknown, isMap = false): unknown => {
     if (Array.isArray(node)) return node.map((n) => strip(n));
     if (node === null || typeof node !== "object") return node;
@@ -259,5 +271,5 @@ export function interpretationJsonSchema(): Record<string, unknown> {
         .map(([key, value]) => [key, strip(value, key === "properties")]),
     );
   };
-  return strip(z.toJSONSchema(interpretationSchema)) as Record<string, unknown>;
+  return strip(z.toJSONSchema(schema)) as Record<string, unknown>;
 }

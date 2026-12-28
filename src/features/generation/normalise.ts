@@ -28,34 +28,64 @@ export function tidyDraft(reply: unknown): unknown {
     validationRequirements: [],
     ...reply.spec,
   };
-  if (Array.isArray(spec.elements)) {
-    spec.elements = spec.elements.map((element) => {
-      if (!isObject(element)) return element;
-      const full: Loose = {
-        text: null,
-        repeat: null,
-        showIf: null,
-        onClick: null,
-        bind: null,
-        attributes: [],
-        style: [],
-        styleWhen: [],
-        ...element,
-      };
-      full.style = known(full.style);
-      full.onClick = unquoteValue(full.onClick);
-      full.showIf = unquoteValue(full.showIf);
-      if (Array.isArray(full.styleWhen)) {
-        full.styleWhen = full.styleWhen.map((w) =>
-          isObject(w)
-            ? { ...w, when: unquoteValue(w.when), style: known(w.style) }
-            : w,
-        );
-      }
-      return full;
-    });
-  }
+  if (Array.isArray(spec.elements))
+    spec.elements = spec.elements.map(tidyElement);
   return { ...reply, spec };
+}
+
+function tidyElement(element: unknown): unknown {
+  if (!isObject(element)) return element;
+  const full: Loose = {
+    text: null,
+    repeat: null,
+    showIf: null,
+    onClick: null,
+    bind: null,
+    attributes: [],
+    style: [],
+    styleWhen: [],
+    ...element,
+  };
+  full.style = known(full.style);
+  full.onClick = unquoteValue(full.onClick);
+  full.showIf = unquoteValue(full.showIf);
+  if (Array.isArray(full.styleWhen)) {
+    full.styleWhen = full.styleWhen.map((w) =>
+      isObject(w)
+        ? { ...w, when: unquoteValue(w.when), style: known(w.style) }
+        : w,
+    );
+  }
+  return full;
+}
+
+/** The same forgiveness for a refinement's list of changes. */
+export function tidyChanges(reply: unknown): unknown {
+  if (!isObject(reply) || !isObject(reply.changes)) return reply;
+  const changes: Loose = {
+    elements: [],
+    removeElements: [],
+    props: [],
+    removeProps: [],
+    variants: [],
+    removeVariants: [],
+    states: [],
+    removeStates: [],
+    tokens: null,
+    accessibility: [],
+    keyboard: [],
+    responsive: [],
+    interactions: [],
+    ...reply.changes,
+  };
+  if (Array.isArray(changes.elements)) {
+    changes.elements = changes.elements.map((entry) =>
+      isObject(entry)
+        ? { after: entry.after ?? null, element: tidyElement(entry.element) }
+        : entry,
+    );
+  }
+  return { requirements: [], reason: "", ...reply, changes };
 }
 
 const words = (value: string): string[] =>

@@ -18,7 +18,7 @@ One Next.js application and one Postgres database: a modular monolith holding th
 - **Compatibility registry:** versioned data and pure functions decide what combinations are allowed. AI never decides this.
 - **AI gateway:** server-only, one provider interface. The generator does not know whether a call uses a managed key or the user's own.
 - **Entitlements:** one service, backed by database plan rows and a usage ledger.
-- **Preview:** generated code is untrusted. It runs in a sandboxed iframe without `allow-same-origin`, under its own restrictive CSP, with no access to Codo's cookies, storage or APIs. Whether this needs a separate origin is decided in Phase 4.
+- **Preview:** generated code is untrusted. It runs in a sandboxed iframe without `allow-same-origin`, under its own restrictive CSP, with no access to Codo's cookies, storage or APIs. The frame is `public/preview/frame.html`; its policy is in `next.config.ts`. An opaque origin is enough, so no second domain is needed.
 
 ## Errors and logging
 
@@ -46,5 +46,15 @@ Prompt → `parsePrompt` → AI interpretation and specification → Zod schema 
 - **Specification** (`spec.ts`) is versioned. Elements are a flat list linked by `parent`. Changing its shape incompatibly means a new `SPEC_VERSION`.
 - **Providers** implement `AIProvider` (`src/server/ai/`). Vendor formats and errors stay inside the provider file.
 - **Adapters** (`adapters/`): `registry.ts` decides which stacks exist. Today: React (TypeScript or JavaScript), Tailwind CSS, no component library.
-- **Build check** at request time parses the output and allows only declared imports. Type-checking, rendering and interaction of adapter output run in the tests. Generated code is never executed by the server or shown as a live preview.
-- **Usage**: `generations` rows are reserved under a per-user database lock before the AI is called. Successful ones count against the monthly allowance. Per-user per-minute and total daily limits protect the provider account.
+- **Build check** at request time parses the output and allows only declared imports. Type-checking, rendering and interaction of adapter output run in the tests. Generated code is never executed by the server; it runs only in the preview frame.
+- **Usage** (refinements count too): `generations` rows are reserved under a per-user database lock before the AI is called. Successful ones count against the monthly allowance. Per-user per-minute and total daily limits protect the provider account.
+
+## Component workbench
+
+Code in `src/features/workbench/`, the frame's script in `src/preview-runtime/`. `pnpm assets` (part of `dev` and `build`) bundles that script and copies Monaco into `public/`, so nothing loads from a CDN.
+
+- **Preview**: the workbench posts code and prop values to the frame; the frame compiles with Sucrase, renders with its own React and Tailwind, and reports back. Messages from it are validated and only shown as text.
+- **States**: hover, focus and active add the important form of the matching classes; loading, error, success, selected and empty use the props, variants and state the component declares.
+- **Versions** are immutable. A component points at its current one; unsaved edits autosave to `draft`. Restore and accepting a refinement move the pointer after saving any draft. A `revision` counter stops a stale tab overwriting.
+- **Refinement** (`POST /api/refine`): the AI returns changes to the specification (`patch.ts`), which the application applies, validates and compiles. It adds a version without making it current. Hand edits are not merged into it.
+- **Older generations** become components the first time their owner lists or opens them.

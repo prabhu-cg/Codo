@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { STAGES, type Stage } from "./stages";
 import { MAX_PROMPT } from "./prompt";
-import type { GenerateEvent, GenerateRequest } from "./request";
+import { failureMessage, readEvents } from "./events";
+import type { GenerateRequest } from "./request";
 
 const EXAMPLES = [
   "Create a responsive pricing card with three tiers, a highlighted recommended plan, monthly and annual billing and accessible interactions.",
@@ -55,35 +56,15 @@ export function Generator({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const reader = response
-        .body!.pipeThrough(new TextDecoderStream())
-        .getReader();
-      let buffer = "";
-      for (;;) {
-        const { value, done } = await reader.read();
-        buffer += value ?? "";
-        const lines = buffer.split("\n");
-        buffer = done ? "" : lines.pop()!;
-        for (const line of lines.filter(Boolean)) {
-          const event = JSON.parse(line) as GenerateEvent;
-          if (event.type === "stage") setStage(event.stage as Stage);
-          if (event.type === "error") throw new Error(event.message);
-          if (event.type === "done") {
-            router.push(`/app/components/${event.id}`);
-            router.refresh();
-            return;
-          }
-        }
-        if (done) throw new Error("");
-      }
+      const { id } = await readEvents(response, (s) => setStage(s as Stage));
+      router.push(`/app/components/${id}`);
+      router.refresh();
     } catch (failure) {
       setError(
-        failure instanceof Error &&
-          failure.message &&
-          !(failure instanceof TypeError) &&
-          !(failure instanceof SyntaxError)
-          ? failure.message
-          : "The connection was lost. Check Components before trying again.",
+        failureMessage(
+          failure,
+          "The connection was lost. Check Components before trying again.",
+        ),
       );
       setBusy(false);
       setStage(null);

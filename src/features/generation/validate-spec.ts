@@ -349,6 +349,18 @@ export function validateSpec(spec: DraftSpec): string[] {
         fail(`${at} bound state "${el.bind}" has the wrong type.`);
     }
 
+    // An icon alone in a span would sit beside its button, not inside it.
+    if (
+      el.style.some((s) => s.startsWith("icon-")) &&
+      el.tag !== "button" &&
+      el.tag !== "a" &&
+      !el.text &&
+      !spec.elements.some((c) => c.parent === el.id)
+    )
+      fail(
+        `${at} is only an icon. Put the icon style on the button or text it belongs to and remove this element.`,
+      );
+
     // Accessibility
     if (el.tag === "img" && !attributes.has("alt"))
       fail(`${at} img needs an alt attribute.`);

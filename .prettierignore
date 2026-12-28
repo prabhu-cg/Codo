@@ -8,3 +8,5 @@ coverage
 src/test/.generated*
 src/features/showcase/generated/
 .impeccable/
+public/preview/runtime.js
+public/monaco/

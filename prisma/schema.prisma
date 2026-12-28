@@ -32,30 +32,32 @@ enum AiMode {
 
 /// One per Supabase auth user; created and deleted by database triggers.
 model Profile {
-  id          String      @id @db.Uuid
+  id          String       @id @db.Uuid
   displayName String
   primaryUse  PrimaryUse?
   experience  Experience?
   aiMode      AiMode?
   /// Set when onboarding is completed or skipped.
   onboardedAt DateTime?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
   projects    Project[]
   generations Generation[]
+  components  Component[]
 
   @@map("profiles")
 }
 
 model Project {
-  id         String    @id @default(uuid()) @db.Uuid
-  ownerId    String    @db.Uuid
-  owner      Profile   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  name       String
-  archivedAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id          String       @id @default(uuid()) @db.Uuid
+  ownerId     String       @db.Uuid
+  owner       Profile      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  archivedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
   generations Generation[]
+  components  Component[]
 
   @@index([ownerId, updatedAt])
   @@map("projects")
@@ -98,9 +100,68 @@ model Generation {
   inputTokens  Int              @default(0)
   outputTokens Int              @default(0)
   createdAt    DateTime         @default(now())
+  /// The component this created or refined.
+  componentId  String?          @db.Uuid
+  component    Component?       @relation(fields: [componentId], references: [id], onDelete: SetNull)
 
   @@unique([userId, requestId])
+  @@index([componentId])
   @@index([userId, createdAt])
   @@index([projectId])
   @@map("generations")
+}
+
+/// A saved component: a history of versions and the unsaved edits on top.
+model Component {
+  id            String             @id @default(uuid()) @db.Uuid
+  userId        String             @db.Uuid
+  user          Profile            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId     String?            @db.Uuid
+  project       Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  name          String
+  language      String
+  prompt        String
+  currentNumber Int                @default(1)
+  /// Bumped on every change, so a stale tab cannot overwrite a newer one.
+  revision      Int                @default(0)
+  /// Autosaved edits not yet saved as a version; null when there are none.
+  draft         Json?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  versions      ComponentVersion[]
+  generations   Generation[]
+
+  @@index([userId, updatedAt])
+  @@index([projectId])
+  @@map("components")
+}
+
+enum VersionSource {
+  GENERATED
+  REFINED
+  EDITED
+}
+
+/// Never updated once written.
+model ComponentVersion {
+  id           String        @id @default(uuid()) @db.Uuid
+  componentId  String        @db.Uuid
+  component    Component     @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  number       Int
+  source       VersionSource
+  label        String
+  spec         Json
+  code         String
+  readme       String
+  /// Property values chosen in the inspector.
+  values       Json
+  requirements Json
+  /// True once the code no longer matches what the specification compiles to.
+  handEdited   Boolean       @default(false)
+  /// The generated or refined version this one descends from.
+  baseNumber   Int
+  createdAt    DateTime      @default(now())
+
+  @@unique([componentId, number])
+  @@map("component_versions")
 }

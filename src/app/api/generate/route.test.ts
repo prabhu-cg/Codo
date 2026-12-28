@@ -19,7 +19,12 @@ vi.mock("@/server/db", () => ({
   db: {
     project: { findFirst: mocks.findProject },
     generation: { update: mocks.update },
+    $transaction: (work: (tx: unknown) => unknown) =>
+      work({ generation: { update: mocks.update } }),
   },
+}));
+vi.mock("@/features/workbench/store", () => ({
+  createFromGeneration: vi.fn(),
 }));
 vi.mock("@/features/generation/usage", () => ({
   checkUserRate: vi.fn(),

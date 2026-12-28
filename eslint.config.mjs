@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated Prisma client — not hand-written, not linted.
     "src/generated/**",
+    "public/monaco/**",
+    "public/preview/runtime.js",
     "playwright-report/**",
     "test-results/**",
   ]),

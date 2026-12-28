@@ -17,7 +17,7 @@ export function SignUpForm({ onSubmit, className }: SignUpFormProps) {
   return (
     <div className={className}>
       <form
-        className="flex flex-col gap-4 p-6 sm:p-8 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg w-full max-w-5xl"
+        className="flex flex-col gap-4 p-4 sm:p-8 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg w-full max-w-5xl"
         aria-label={"Sign up form"}
         onSubmit={(event) => event.preventDefault()}
       >

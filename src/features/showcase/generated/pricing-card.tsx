@@ -50,7 +50,7 @@ export function PricingCard({
 
   return (
     <div className={className}>
-      <section className="flex flex-col gap-8 p-6 sm:p-8 mx-auto">
+      <section className="flex flex-col gap-8 p-4 sm:p-8 mx-auto">
         <div className="flex flex-row items-center gap-2 mx-auto">
           <button
             className={
@@ -79,12 +79,12 @@ export function PricingCard({
             {"Annual"}
           </button>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mx-auto w-full max-w-5xl">
           {plans.map((item, index) => (
             <article
               key={index}
               className={[
-                "bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg p-6 sm:p-8 flex flex-col gap-2",
+                "bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg p-4 sm:p-8 flex flex-col gap-2",
                 String(item.recommended) === "true"
                   ? "ring-2 ring-indigo-600"
                   : "",

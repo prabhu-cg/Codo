@@ -5,6 +5,8 @@ export type AIRequest = {
   schemaName: string;
   schema: Record<string, unknown>;
   signal: AbortSignal;
+  /** Upper bound on the reply; smaller leaves room for a larger prompt. */
+  maxOutputTokens?: number;
 };
 
 export type AIResult = {

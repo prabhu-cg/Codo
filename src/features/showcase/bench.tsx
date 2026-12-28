@@ -7,13 +7,13 @@ import { authPath } from "@/lib/safe-next";
 import { cn } from "@/lib/utils";
 import { PricingCard } from "./generated/pricing-card";
 import { SignUpForm } from "./generated/sign-up-form";
-import { DismissibleStatusAlerts } from "./generated/status-alerts";
+import { StatusAlerts } from "./generated/status-alerts";
 import { SHOWCASE } from "./sources";
 
 const PREVIEW: Record<(typeof SHOWCASE)[number]["key"], ComponentType> = {
   pricing: PricingCard,
   signup: SignUpForm,
-  alerts: DismissibleStatusAlerts,
+  alerts: StatusAlerts,
 };
 
 /**
@@ -90,7 +90,7 @@ export function Bench() {
       <figure className="bg-card rounded-card mt-8 overflow-hidden border text-left shadow-(--shadow-raised)">
         <div className="grid xl:grid-cols-[1fr_26rem]">
           <div
-            className="flex min-h-[26rem] items-center justify-center p-4 sm:p-8"
+            className="flex min-h-[26rem] items-center justify-center p-2 sm:p-8"
             aria-live="polite"
           >
             <div key={item.key} className="bench-arrive bench-preview w-full">

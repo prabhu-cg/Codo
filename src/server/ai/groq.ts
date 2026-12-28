@@ -35,7 +35,14 @@ export function createGroqProvider(
 ): AIProvider {
   return {
     id: "groq",
-    async generateStructured({ system, user, schema, schemaName, signal }) {
+    async generateStructured({
+      system,
+      user,
+      schema,
+      schemaName,
+      signal,
+      maxOutputTokens = 5000,
+    }) {
       let response: Response;
       try {
         response = await fetch(ENDPOINT, {
@@ -53,7 +60,7 @@ export function createGroqProvider(
             temperature: 0.2,
             reasoning_effort: "low",
             // Prompt plus this must fit the per-minute token limit.
-            max_completion_tokens: 5000,
+            max_completion_tokens: maxOutputTokens,
             response_format: {
               type: "json_schema",
               json_schema: { name: schemaName, strict: true, schema },

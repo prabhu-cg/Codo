@@ -1,64 +1,84 @@
 "use client";
 
-import { useState } from "react";
+export interface StatusAlertsAlertsItem {
+  type: string;
+  message: string;
+}
 
-export interface DismissibleStatusAlertsProps {
+export interface StatusAlertsProps {
+  /** Array of alerts to display */
+  alerts?: StatusAlertsAlertsItem[];
+  /** Emitted when an alert is closed, value is the alert type */
+  onDismiss?: (value: string) => void;
   className?: string;
 }
 
-/** Display a row of three status alerts that can be dismissed individually. */
-export function DismissibleStatusAlerts({
+/** Display a stack of dismissible status alerts */
+export function StatusAlerts({
+  alerts = [
+    {
+      type: "success",
+      message: "Operation completed successfully.",
+    },
+    {
+      type: "warning",
+      message: "Please check your input.",
+    },
+    {
+      type: "error",
+      message: "Something went wrong.",
+    },
+  ],
+  onDismiss,
   className,
-}: DismissibleStatusAlertsProps) {
-  const [showSuccess, setShowSuccess] = useState<boolean>(true);
-  const [showWarning, setShowWarning] = useState<boolean>(true);
-  const [showError, setShowError] = useState<boolean>(true);
-
+}: StatusAlertsProps) {
   return (
     <div className={className}>
-      <div className="flex flex-row gap-2 items-center">
-        {String(showSuccess) === "true" ? (
-          <div className="border border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100 rounded-lg p-6 sm:p-8 flex flex-row justify-between items-center">
-            {"Success! Your operation completed."}
+      <div className="flex flex-col w-full gap-2">
+        {alerts.map((item, index) => (
+          <div
+            key={index}
+            className={[
+              "rounded-lg p-2 flex flex-row justify-between items-center",
+              String(item.type) === "success"
+                ? "border border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100"
+                : "",
+              String(item.type) === "warning"
+                ? "border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                : "",
+              String(item.type) === "error"
+                ? "border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100"
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            <p className="text-lg">{item.message}</p>
             <button
-              className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 rounded-md focus-visible:outline-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-              aria-label={"Dismiss success alert"}
+              className="inline-flex items-center justify-center font-semibold gap-2 transition-colors active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 rounded-md focus-visible:outline-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs px-2.5 py-1"
+              aria-label={"Close alert"}
               type={"button"}
-              onClick={() => setShowSuccess(false)}
+              onClick={() => onDismiss?.(String(item.type))}
             >
-              {"✕"}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="1em"
+                height="1em"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </div>
-        ) : null}
-        {String(showWarning) === "true" ? (
-          <div className="border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100 rounded-lg p-6 sm:p-8 flex flex-row justify-between items-center">
-            {"Warning! Please check your input."}
-            <button
-              className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 rounded-md focus-visible:outline-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-              aria-label={"Dismiss warning alert"}
-              type={"button"}
-              onClick={() => setShowWarning(false)}
-            >
-              {"✕"}
-            </button>
-          </div>
-        ) : null}
-        {String(showError) === "true" ? (
-          <div className="border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100 rounded-lg p-6 sm:p-8 flex flex-row justify-between items-center">
-            {"Error! Something went wrong."}
-            <button
-              className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 rounded-md focus-visible:outline-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-              aria-label={"Dismiss error alert"}
-              type={"button"}
-              onClick={() => setShowError(false)}
-            >
-              {"✕"}
-            </button>
-          </div>
-        ) : null}
+        ))}
       </div>
     </div>
   );
 }
 
-export default DismissibleStatusAlerts;
+export default StatusAlerts;

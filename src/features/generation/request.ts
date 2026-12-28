@@ -14,5 +14,14 @@ export type GenerateRequest = z.infer<typeof generateRequestSchema>;
 /** One JSON object per line on the response stream. */
 export type GenerateEvent =
   | { type: "stage"; stage: string }
-  | { type: "done"; id: string }
+  | { type: "done"; id: string; version?: number }
   | { type: "error"; code: string; message: string };
+
+export const refineRequestSchema = z.strictObject({
+  componentId: z.uuid(),
+  instruction: z.string().max(4000),
+  /** Approved requirements the user still wants; others are dropped. */
+  keep: z.array(z.string().max(200)).max(30),
+  requestId: z.uuid(),
+});
+export type RefineRequest = z.infer<typeof refineRequestSchema>;
