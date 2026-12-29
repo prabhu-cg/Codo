@@ -1,4 +1,4 @@
-import { stateChoices } from "./inspector";
+import { showsImage, stateChoices } from "./inspector";
 // @vitest-environment node
 import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
@@ -9,12 +9,14 @@ import {
   refineComponent,
 } from "@/features/generation/orchestrator";
 import { normaliseSpec } from "@/features/generation/normalise";
+import { repairDraft } from "@/features/generation/repair";
 import { applyChanges, removals } from "@/features/generation/patch";
 import { compileComponent } from "@/preview-runtime/compile";
 import { forcedSelector } from "@/preview-runtime/force";
 import type { AIProvider } from "@/server/ai/types";
 import { element, pricingDraft } from "@/test/fixtures/pricing-spec";
 import { applyValues } from "./defaults";
+import { frameSize } from "./preview";
 import { frameMessageSchema } from "./protocol";
 import { showState, withInitialState } from "./states";
 
@@ -213,6 +215,104 @@ describe("preview and defaults", () => {
     const next = applyValues(draft, { tiers: [], unknown: 1 });
     expect(next.props.find((p) => p.name === "tiers")?.defaultJson).toBe("[]");
     expect(next.props).toHaveLength(draft.props.length);
+  });
+});
+
+describe("background image", () => {
+  const spec = {
+    variants: [
+      {
+        name: "backgroundStyle",
+        options: ["solid", "image"],
+        default: "solid",
+      },
+    ],
+  } as never;
+
+  it("is asked for only while the variant picks an image", () => {
+    expect(showsImage(spec, {})).toBe(false);
+    expect(showsImage(spec, { backgroundStyle: "image" })).toBe(true);
+    expect(showsImage(spec, { backgroundStyle: "solid" })).toBe(false);
+  });
+});
+
+describe("background picture", () => {
+  it("is drawn once, with its text shown on every background", () => {
+    const when = {
+      source: "variant.backgroundStyle",
+      op: "equals",
+      value: "image",
+    };
+    const base = { showIf: null, attributes: [], style: [], styleWhen: [] };
+    const repaired = repairDraft({
+      ...noChanges,
+      props: [],
+      variants: [],
+      states: [],
+      elements: [
+        {
+          ...base,
+          id: "root",
+          parent: null,
+          tag: "div",
+          styleWhen: [{ when, style: ["fill-image"] }],
+        },
+        {
+          ...base,
+          id: "picture",
+          parent: "root",
+          tag: "img",
+          showIf: when,
+          attributes: [{ name: "src", value: "{props.backgroundImage}" }],
+        },
+        {
+          ...base,
+          id: "text",
+          parent: "root",
+          tag: "div",
+          showIf: when,
+          style: ["stack", "muted-surface"],
+        },
+      ],
+    } as never);
+    expect(repaired.elements.map((el) => el.id)).toEqual(["root", "text"]);
+    expect(repaired.elements[1]).toMatchObject({
+      showIf: null,
+      style: ["stack"],
+    });
+  });
+});
+
+describe("preview frame size", () => {
+  const base = {
+    width: 0,
+    height: 520,
+    available: 1000,
+    content: 384,
+    zoom: null,
+    code: "",
+  };
+
+  it("fills the width and follows the content's height", () => {
+    expect(frameSize(base)).toEqual({ width: 1000, height: 432, scale: 1 });
+    for (const zoom of [0.5, 1.25])
+      expect(frameSize({ ...base, zoom })).toEqual({
+        width: 1000,
+        height: 432,
+        scale: zoom,
+      });
+  });
+
+  it("keeps a set height for screen-sized content", () => {
+    expect(frameSize({ ...base, code: "min-h-screen" }).height).toBe(520);
+  });
+
+  it("fits a set viewport", () => {
+    expect(frameSize({ ...base, width: 1250, height: 720 })).toEqual({
+      width: 1250,
+      height: 720,
+      scale: 0.8,
+    });
   });
 });
 

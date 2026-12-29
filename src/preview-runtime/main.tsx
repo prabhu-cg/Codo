@@ -87,6 +87,12 @@ export function start(stack: Stack = {}) {
 
   let mounted = 0;
 
+  // The content's height, so a full-width frame can be exactly as tall. It
+  // also changes without a render: pictures loading, a panel opening.
+  new ResizeObserver(() =>
+    post({ type: "resize", height: container.offsetHeight }),
+  ).observe(container);
+
   const setTheme = (theme: "light" | "dark") => {
     if (!current) return;
     draw({ ...current, theme });

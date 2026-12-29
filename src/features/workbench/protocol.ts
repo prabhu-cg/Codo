@@ -30,6 +30,10 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     height: z.number().nonnegative().max(100_000),
   }),
   z.object({
+    type: z.literal("resize"),
+    height: z.number().nonnegative().max(100_000),
+  }),
+  z.object({
     type: z.literal("error"),
     id: z.number(),
     message: z.string().max(500),

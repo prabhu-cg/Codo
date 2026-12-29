@@ -170,6 +170,8 @@ export function Workbench({
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [stateValues, setStateValues] = useState<Values>({});
+  // A local background file: shown in the preview, never saved.
+  const [picture, setPicture] = useState("");
   const [shownState, setShownState] = useState<StateKey>("default");
   // Until one is chosen, a phone gets the phone viewport.
   const narrow = useSyncExternalStore(
@@ -482,7 +484,9 @@ export function Workbench({
         onEvent={onEvent}
         render={{
           code: shown.code,
-          props: shown.values,
+          props: picture
+            ? { ...shown.values, backgroundImage: picture }
+            : shown.values,
           force: shown.force,
           theme,
           tokens: current.spec.tokens,
@@ -714,6 +718,8 @@ export function Workbench({
               className="space-y-4 p-1"
             >
               <Inspector
+                picture={picture}
+                onPicture={setPicture}
                 spec={current.spec}
                 values={values}
                 onValues={(next) =>

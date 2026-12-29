@@ -132,5 +132,59 @@ function styleVariants(draft: DraftSpec): DraftSpec {
   };
 }
 
+/**
+ * A background picture written a second time as an img shows twice and pushes
+ * the text below it. The img goes. A wrapper that was only there to sit on
+ * the picture then shows with every background, without a panel of its own.
+ */
+function singlePicture(draft: DraftSpec): DraftSpec {
+  const byId = new Map(draft.elements.map((el) => [el.id, el]));
+  const pictured = (el: SpecElement) =>
+    el.style.includes("fill-image") ||
+    el.styleWhen.some((w) => w.style.includes("fill-image"));
+  const behind = (el: SpecElement) => {
+    const seen = new Set<SpecElement>([el]);
+    let above = byId.get(el.parent ?? "");
+    while (above && !seen.has(above)) {
+      if (pictured(above)) return above;
+      seen.add(above);
+      above = byId.get(above.parent ?? "");
+    }
+  };
+  const doubled = new Map(
+    draft.elements.flatMap((el) => {
+      const background =
+        el.tag === "img" &&
+        el.attributes.some(
+          (a) => a.name === "src" && a.value === "{props.backgroundImage}",
+        ) &&
+        behind(el);
+      return background ? [[el, background] as const] : [];
+    }),
+  );
+  if (!doubled.size) return draft;
+  const same = (a: unknown, b: unknown) =>
+    JSON.stringify(a) === JSON.stringify(b);
+  const kept = draft.elements.filter((el) => !doubled.has(el));
+  const elements = kept.map((el) => {
+    const background = byId.get(el.parent ?? "");
+    const only =
+      background &&
+      [...doubled.values()].includes(background) &&
+      kept.filter((c) => c.parent === el.parent).length === 1 &&
+      background.styleWhen.some(
+        (w) => w.style.includes("fill-image") && same(w.when, el.showIf),
+      );
+    return only
+      ? {
+          ...el,
+          showIf: null,
+          style: el.style.filter((s) => !/surface|highlight/.test(s)),
+        }
+      : el;
+  });
+  return { ...draft, elements };
+}
+
 export const repairDraft = (draft: DraftSpec): DraftSpec =>
-  styleVariants(joinVariants(draft));
+  singlePicture(styleVariants(joinVariants(draft)));

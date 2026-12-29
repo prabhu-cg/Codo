@@ -11,6 +11,56 @@ import {
 
 const ZOOMS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 
+/** The frame's body padding, top and bottom. */
+const PADDING = 48;
+const MIN_HEIGHT = 200;
+const MAX_HEIGHT = 4000;
+
+/*
+ * Content sized from the frame (screen heights) or laid over it (fixed layers,
+ * dialogs) can't also set the frame's height.
+ */
+const NEEDS_SCREEN =
+  /\b(?:h|min-h)-screen\b|\d[sdl]?vh\b|\bfixed\b|Dialog|Modal|Drawer/;
+
+/**
+ * The frame's size in its own pixels, and the scale it is shown at.
+ *
+ * Zoom only magnifies, so the size stays the same at every level. Full width
+ * (`width` 0) is as wide as the space and as tall as its content.
+ */
+export function frameSize({
+  width,
+  height,
+  available,
+  content,
+  zoom,
+  code,
+}: {
+  width: number;
+  height: number;
+  available: number;
+  /** The component's own height; 0 until the frame says. */
+  content: number;
+  /** Null is automatic: 100% at full width, otherwise fit. */
+  zoom: number | null;
+  code: string;
+}) {
+  if (width) {
+    const fit = available ? Math.min(1, available / width) : 1;
+    return { width, height, scale: zoom ?? fit };
+  }
+  const scale = zoom ?? 1;
+  const follows = content > 0 && !NEEDS_SCREEN.test(code);
+  return {
+    width: Math.floor(available || 800),
+    height: follows
+      ? Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, content + PADDING))
+      : height,
+    scale,
+  };
+}
+
 type Status = { kind: "loading" | "ok" } | { kind: "error"; message: string };
 
 /**
@@ -35,7 +85,7 @@ export function Preview({
   onAudit?: (result: AuditResult) => void;
   onError?: (message: string) => void;
   render: Omit<RenderMessage, "type" | "id">;
-  /** 0 fills the space there is. */
+  /** 0 fills the space there is, as tall as the component. */
   width: number;
   height: number;
   /** Show the size and zoom bar. */
@@ -47,6 +97,7 @@ export function Preview({
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [available, setAvailable] = useState(0);
+  const [content, setContent] = useState(0);
   const sent = useRef(0);
   const answered = useRef(0);
   const report = useRef(onEvent);
@@ -66,6 +117,7 @@ export function Preview({
       if (message.type === "ready") return setReady(true);
       if (message.type === "event")
         return report.current(message.name, message.value);
+      if (message.type === "resize") return setContent(message.height);
       if (message.id !== sent.current) return;
       if (message.type === "audit") return checked.current.onAudit?.(message);
       if (message.type === "error") {
@@ -116,97 +168,126 @@ export function Preview({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  // Null fits the frame to the space; a number is the reader's own zoom.
-  const [zoom, setZoom] = useState<number | null>(null);
-  const pixels = width || Math.floor(available) || 800;
-  const fit = available ? Math.min(1, available / pixels) : 1;
-  const scale = zoom ?? fit;
+  // A zoom belongs to the viewport it was chosen for.
+  const [chosen, setChosen] = useState<{ width: number; zoom: number } | null>(
+    null,
+  );
+  const zoom = chosen?.width === width ? chosen.zoom : null;
+  const size = frameSize({
+    width,
+    height,
+    available,
+    content,
+    zoom,
+    code: render.code,
+  });
+  const { scale } = size;
   const step = (direction: 1 | -1) => {
     const next =
       direction === 1
         ? ZOOMS.find((z) => z > scale + 0.001)
         : [...ZOOMS].reverse().find((z) => z < scale - 0.001);
-    if (next) setZoom(next);
+    if (next) setChosen({ width, zoom: next });
   };
 
   return (
     <div className="min-w-0 space-y-2">
-      {/* Scrolls once zoomed past the space; reachable by keyboard to do so. */}
-      <div
-        ref={measure}
-        tabIndex={0}
-        role="region"
-        aria-label="Preview area"
-        className="bg-surface rounded-card max-h-[80vh] overflow-auto border p-3"
-      >
+      <div className="bg-surface rounded-card overflow-hidden border">
+        {/* Scrolls once past the space; reachable by keyboard to do so. The
+            gutter is kept so a scrollbar never changes the width measured. */}
         <div
-          className="relative mx-auto overflow-hidden"
-          style={{ width: pixels * scale, height: height * scale }}
+          ref={measure}
+          tabIndex={0}
+          role="region"
+          aria-label="Preview area"
+          className="max-h-[75vh] [scrollbar-gutter:stable] overflow-auto p-3"
         >
-          <iframe
-            ref={frame}
-            title="Component preview"
-            sandbox="allow-scripts"
-            referrerPolicy="no-referrer"
-            className="bg-card origin-top-left border"
-            style={{ width: pixels, height, transform: `scale(${scale})` }}
-          />
-          {status.kind === "loading" ? (
-            <p
-              role="status"
-              className="bg-card text-muted-foreground absolute inset-0 flex items-center justify-center gap-2 text-sm"
-            >
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-              Loading preview
-            </p>
-          ) : null}
-        </div>
-      </div>
-      {controls ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-muted-foreground text-xs">
-            {width ? `${width} × ${height}` : "Full width"}
-          </p>
           <div
-            role="group"
-            aria-label="Zoom"
-            className="flex items-center gap-1"
+            className="ring-border relative mx-auto overflow-hidden ring-1"
+            style={{
+              width: size.width * scale,
+              height: size.height * scale,
+            }}
           >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Zoom out"
-              disabled={scale <= ZOOMS[0]}
-              onClick={() => step(-1)}
-            >
-              <Minus aria-hidden="true" />
-            </Button>
-            <output className="w-12 text-center text-xs tabular-nums">
-              {Math.round(scale * 100)}%
-            </output>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Zoom in"
-              disabled={scale >= ZOOMS[ZOOMS.length - 1]}
-              onClick={() => step(1)}
-            >
-              <Plus aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant={zoom === null ? "secondary" : "ghost"}
-              size="sm"
-              aria-pressed={zoom === null}
-              onClick={() => setZoom(null)}
-            >
-              Fit
-            </Button>
+            <iframe
+              ref={frame}
+              title="Component preview"
+              sandbox="allow-scripts"
+              referrerPolicy="no-referrer"
+              className="bg-card block origin-top-left"
+              style={{
+                width: size.width,
+                height: size.height,
+                transform: `scale(${scale})`,
+              }}
+            />
+            {status.kind === "loading" ? (
+              <p
+                role="status"
+                className="bg-card text-muted-foreground absolute inset-0 flex items-center justify-center gap-2 text-sm"
+              >
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                Loading preview
+              </p>
+            ) : null}
           </div>
         </div>
-      ) : null}
+        {controls ? (
+          <div className="bg-card flex flex-wrap items-center justify-between gap-2 border-t py-1 pr-1 pl-3">
+            <p className="text-muted-foreground text-xs tabular-nums">
+              {size.width} × {size.height}
+            </p>
+            <div
+              role="group"
+              aria-label="Zoom"
+              className="flex items-center gap-1"
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Zoom out"
+                disabled={scale <= ZOOMS[0]}
+                onClick={() => step(-1)}
+              >
+                <Minus aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-14 tabular-nums"
+                title={width ? "Show at 100%" : "Reset zoom"}
+                onClick={() => setChosen({ width, zoom: 1 })}
+              >
+                {Math.round(scale * 100)}%
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Zoom in"
+                disabled={scale >= ZOOMS[ZOOMS.length - 1]}
+                onClick={() => step(1)}
+              >
+                <Plus aria-hidden="true" />
+              </Button>
+              {/* Full width always fits. */}
+              {width ? (
+                <Button
+                  type="button"
+                  variant={zoom === null ? "secondary" : "ghost"}
+                  size="sm"
+                  aria-pressed={zoom === null}
+                  onClick={() => setChosen(null)}
+                >
+                  Fit
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
       {status.kind === "error" ? (
         <p
           role="alert"

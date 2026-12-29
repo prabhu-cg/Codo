@@ -384,6 +384,19 @@ function inlineStyle(el: SpecElement, { spec, filled }: Scope): string | null {
         `{ backgroundImage: ${layers}, backgroundSize: "cover", backgroundPosition: "center", color: "#fff" }`,
       ),
     );
+    // Its solid colour is as tall, so switching backgrounds doesn't jump.
+    const filledTest =
+      accent && accent !== image
+        ? [accent, image].includes("true")
+          ? "true"
+          : `${accent} || ${image}`
+        : image;
+    parts.push(
+      inline(
+        filledTest,
+        '{ minHeight: "24rem", display: "flex", flexDirection: "column", justifyContent: "center" }',
+      ),
+    );
   }
   if (filled) {
     if (el.tag === "button")

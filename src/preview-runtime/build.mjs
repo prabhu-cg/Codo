@@ -24,7 +24,8 @@ await build({
 const PAGE = `
       html { background: #fff; color: #0f172a; font-family: system-ui, sans-serif; }
       html.dark { background: #020617; color: #f1f5f9; color-scheme: dark; }
-      body { margin: 0; padding: 1.5rem; }`;
+      body { margin: 0; padding: 1.5rem; }
+      #root { display: flow-root; }`;
 
 const frame = (stack) => {
   const tailwind = stack.startsWith("tailwind-");

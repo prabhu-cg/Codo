@@ -39,13 +39,13 @@ Primitives are in `src/components/ui/`; shared pieces (`Drawer`, `FormField`, `E
 
 Built in `src/features/workbench/`.
 
-| Component                | Behaviour                                                                                                                                                                                                       |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workbench                | One canvas (a toolbar, then preview and/or code) beside one tabbed panel: Properties, Refine, History, Export. Checks and About sit under the canvas. Narrow, it stacks, canvas first.                          |
-| Preview panel            | Sandboxed frame on a desk ground, with viewport and state toggles. It never inherits Codo's tokens or theme.                                                                                                    |
-| Properties inspector     | Labelled fields for properties, variants and starting state; 12px/600 group labels, sentence case.                                                                                                              |
-| Code editor              | Monaco with Geist Mono; follows the Codo theme. Comparison replaces it until closed.                                                                                                                            |
-| Technology configuration | One segmented row per choice, describing only the chosen option. Nothing is disabled: a clashing option carries a warning icon and a line saying why; choosing it offers alternatives and blocks only Generate. |
+| Component                | Behaviour                                                                                                                                                                                                                                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workbench                | One canvas (a toolbar, then preview and/or code) beside one tabbed panel: Properties, Refine, History, Export. Checks and About sit under the canvas. Narrow, it stacks, canvas first.                                                                                                                   |
+| Preview panel            | Sandboxed frame on a desk ground, with viewport and state toggles and a size and zoom bar joined to it. Full width is as wide as the space and as tall as the component. Zoom only magnifies, so the size shown never changes with it; set viewports also fit. It never inherits Codo's tokens or theme. |
+| Properties inspector     | Labelled fields for properties, variants and starting state; 12px/600 group labels, sentence case.                                                                                                                                                                                                       |
+| Code editor              | Monaco with Geist Mono; follows the Codo theme. Comparison replaces it until closed.                                                                                                                                                                                                                     |
+| Technology configuration | One segmented row per choice, describing only the chosen option. Nothing is disabled: a clashing option carries a warning icon and a line saying why; choosing it offers alternatives and blocks only Generate.                                                                                          |
 
 ## Marketing and sign-in layout
 
